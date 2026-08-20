@@ -1,0 +1,2177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>Mis 18 · Bautista</title>
+
+<!-- ════════════════════════════════════════
+  Para que la invitación NO aparezca en Google.
+  NO BORRAR esta línea.
+════════════════════════════════════════ -->
+<meta name="robots" content="noindex, nofollow, noimageindex">
+
+<!-- ════════════════════════════════════════
+  VISTA PREVIA AL PEGAR EL LINK EN WHATSAPP
+  Es la tarjetita que se ve al mandar el link.
+  og:url y og:image necesitan la dirección COMPLETA,
+  así que se completan recién cuando existe el sitio.
+  Reemplazá NOMBRE-DEL-REPO por el que uses en GitHub.
+════════════════════════════════════════ -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://servigrafsj-lab.github.io/demo-18-3d/">
+<meta property="og:title" content="Invitación digital 3D · 18 años · ServiGraf">
+<meta property="og:description" content="Modelo de muestra: sobre negro que se abre, número 18 dorado en 3D, galería giratoria y confeti.">
+<meta property="og:image" content="https://servigrafsj-lab.github.io/demo-18-3d/fotos/foto.jpg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="1024">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════
+   TEMA — COLORES. Editá solo este bloque para cambiar la paleta.
+   Esta invitación es NEGRA con dorado.
+   Otras variantes (cambiá los tres primeros):
+   Negro y plata:    --g:#b9bcc4; --gl:#eef1f6; --gd:#6d727c;
+   Negro y bronce:   --g:#b07d46; --gl:#e8c49a; --gd:#7a5228;
+   Negro y borgoña:  --g:#9e2140; --gl:#e79aad; --gd:#5c101f;
+════════════════════════════════════════════════════════ */
+:root{
+  --g:#c8a44a;       /* dorado principal */
+  --gl:#f3e0a6;      /* dorado claro */
+  --gd:#8a6b23;      /* dorado oscuro */
+  --dark:#0d0d0f;    /* negro de los recuadros */
+  --deep:#040404;    /* negro del fondo */
+  --white:#fff;
+
+  /* Vidrio de los recuadros */
+  --glass:rgba(14,14,16,.66);
+  --glass-line:rgba(200,164,74,.22);
+
+  /* Encuadre de la foto redonda de la portada.
+     Si la foto es un primer plano, poné --foto-zoom:100% y --foto-y:50%. */
+  --foto-zoom:330%;
+  --foto-y:10%;
+
+  --vh:100vh;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  font-family:'Montserrat',sans-serif;
+  background:var(--deep);
+  color:#fff;
+  overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+body.intro-lock{overflow:hidden;height:100%}
+
+/* Fondo base fijo (queda DETRÁS del canvas de partículas) */
+.bg-base{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 95% 50% at 50% 0%,rgba(200,164,74,.16) 0%,transparent 62%),
+    radial-gradient(ellipse 70% 45% at 82% 100%,rgba(138,107,35,.10) 0%,transparent 70%),
+    linear-gradient(180deg,#111114 0%,#08080a 45%,#040404 100%);
+}
+/* Foto de fondo desenfocada en la portada */
+.bg-hero{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:url('fotos/hero-bg.jpg') center 22%/cover no-repeat;
+  filter:blur(30px) saturate(.22) brightness(.3) contrast(1.12);
+  opacity:.34;
+  transition:opacity .6s ease;
+}
+
+/* ─── CANVAS 3D ───
+   #gl-bg  = polvo dorado y láminas (detrás de las secciones)
+   #gl-fg  = el 18, galería, regalo y confeti (delante)
+
+   OJO: un <canvas> es "elemento reemplazado". Con inset:0 y sin ancho
+   explícito NO se estira: toma su tamaño intrínseco (ancho x densidad de
+   pantalla), y en un celular con densidad 3 se ve 3 veces más grande y
+   corrido. Por eso van width/height obligatorios. */
+#gl-bg,#gl-fg{
+  position:fixed;top:0;left:0;
+  width:100%;height:100%;
+  display:block;pointer-events:none;
+}
+#gl-bg{z-index:1}
+#gl-fg{z-index:3}
+
+/* Destellos CSS: sólo se usan si el celu NO soporta 3D */
+.petals-bg{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.petal{position:absolute;font-size:1rem;color:var(--g);opacity:0;animation:petal-fall linear infinite}
+@keyframes petal-fall{
+  0%{opacity:0;transform:translateY(-20px) rotate(0)}
+  10%{opacity:.55}90%{opacity:.25}
+  100%{opacity:0;transform:translateY(100vh) rotate(360deg)}
+}
+
+/* ════════════════════════════════════════
+   INTRO — EL SOBRE QUE SE ABRE
+════════════════════════════════════════ */
+#intro{
+  position:fixed;inset:0;z-index:9400;
+  background:radial-gradient(ellipse at 50% 45%,#1a1a1d 0%,#0a0a0c 55%,#020202 100%);
+  transition:opacity .8s ease;
+}
+#intro.off{opacity:0;pointer-events:none}
+.intro-ui{
+  position:fixed;inset:0;z-index:9600;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-end;
+  padding:0 2rem calc(env(safe-area-inset-bottom,0px) + 3.2rem);
+  text-align:center;pointer-events:none;
+  transition:opacity .5s ease;
+}
+.intro-ui.off{opacity:0}
+.intro-pre{
+  font-size:.6rem;font-weight:700;letter-spacing:5px;
+  text-transform:uppercase;color:var(--gl);opacity:.8;margin-bottom:.8rem;
+}
+.intro-tit{
+  font-family:'Cinzel',serif;font-weight:400;
+  font-size:clamp(1.4rem,6.2vw,2.1rem);color:#fff;letter-spacing:2px;
+  margin-bottom:1.7rem;text-shadow:0 2px 34px rgba(200,164,74,.5);
+}
+.intro-btn{
+  pointer-events:auto;cursor:pointer;
+  font-family:'Montserrat',sans-serif;
+  font-size:.7rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;
+  color:#0b0b0c;border:none;border-radius:50px;padding:1rem 2.4rem;
+  background:linear-gradient(135deg,var(--gl),var(--g));
+  box-shadow:0 8px 30px rgba(200,164,74,.35);
+  animation:tap-pulse 2.2s ease-in-out infinite;
+}
+.intro-btn:active{transform:scale(.96)}
+@keyframes tap-pulse{
+  0%,100%{box-shadow:0 8px 30px rgba(200,164,74,.3),0 0 0 0 rgba(243,224,166,.4)}
+  50%    {box-shadow:0 8px 30px rgba(200,164,74,.5),0 0 0 18px rgba(243,224,166,0)}
+}
+.intro-skip{
+  position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;z-index:9600;
+  pointer-events:auto;cursor:pointer;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);
+  color:rgba(255,255,255,.5);border-radius:50px;
+  font-family:'Montserrat',sans-serif;font-size:.6rem;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;padding:7px 14px;
+  transition:opacity .4s ease;
+}
+.intro-skip.off{opacity:0;pointer-events:none}
+/* destello al abrirse */
+#flash{
+  position:fixed;inset:0;z-index:9700;pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,#fff 0%,#ffeec2 38%,transparent 74%);
+  opacity:0;
+}
+
+/* ─── BOTÓN MÚSICA ─── */
+#btn-musica{
+  position:fixed;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 20px);right:20px;z-index:8000;
+  background:linear-gradient(135deg,var(--g),var(--gd));
+  color:#0b0b0c;border:1px solid rgba(243,224,166,.35);border-radius:50%;
+  width:52px;height:52px;font-size:1.2rem;cursor:pointer;
+  box-shadow:0 6px 24px rgba(0,0,0,.6);
+  transition:transform .2s,opacity .5s;
+  opacity:0;pointer-events:none;
+}
+#btn-musica.on{opacity:1;pointer-events:auto}
+#btn-musica:active{transform:scale(.92)}
+
+/* ─── PÁGINA ─── */
+.page{position:relative;z-index:2}
+section{position:relative}
+
+/* Vidrio reutilizable */
+.glass{
+  background:var(--glass);
+  border:1px solid var(--glass-line);
+  border-radius:6px;
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  box-shadow:0 14px 44px rgba(0,0,0,.6),inset 0 1px 0 rgba(243,224,166,.07);
+}
+
+/* ════════════════════════
+   PORTADA
+════════════════════════ */
+.hero{
+  min-height:var(--vh);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:3rem 1.6rem 4rem;text-align:center;
+}
+/* hueco donde se dibuja el 18 EN 3D */
+#anchor-18{
+  width:min(260px,62vw);height:min(190px,45vw);
+  margin-bottom:.2rem;pointer-events:none;
+}
+
+.foto-wrap{
+  perspective:900px;width:186px;height:186px;margin:.6rem auto 1.9rem;
+}
+.foto-tilt{
+  width:100%;height:100%;position:relative;
+  transform:rotateX(var(--ty,0deg)) rotateY(var(--tx,0deg));
+  transition:transform .18s ease-out;
+  transform-style:preserve-3d;
+}
+.foto-principal{
+  width:100%;height:100%;border-radius:50%;display:block;
+  background:url('fotos/foto.jpg') 50% var(--foto-y)/var(--foto-zoom) no-repeat;
+  border:1px solid var(--g);
+  box-shadow:0 0 0 7px rgba(200,164,74,.10),0 0 44px rgba(0,0,0,.8),0 14px 40px rgba(0,0,0,.7);
+  animation:foto-glow 5s ease-in-out infinite;
+}
+@keyframes foto-glow{
+  0%,100%{box-shadow:0 0 0 7px rgba(200,164,74,.10),0 0 44px rgba(0,0,0,.8),0 14px 40px rgba(0,0,0,.7)}
+  50%    {box-shadow:0 0 0 14px rgba(200,164,74,.05),0 0 74px rgba(200,164,74,.22),0 14px 40px rgba(0,0,0,.7)}
+}
+/* anillo dorado que gira alrededor de la foto */
+.foto-ring{
+  position:absolute;inset:-15px;border-radius:50%;
+  border:1px dashed rgba(200,164,74,.32);
+  border-top-color:rgba(243,224,166,.85);
+  animation:ring-spin 16s linear infinite;
+  transform:translateZ(30px);
+}
+@keyframes ring-spin{to{transform:translateZ(30px) rotate(360deg)}}
+
+.hero-pre{
+  font-size:.6rem;font-weight:700;letter-spacing:6px;
+  text-transform:uppercase;color:var(--g);margin-bottom:1rem;display:block;
+}
+.hero-nombre{
+  font-family:'Cinzel',serif;
+  font-size:clamp(2.6rem,12vw,4.4rem);
+  font-weight:400;color:#fff;line-height:1.05;margin-bottom:.7rem;
+  letter-spacing:4px;
+  text-shadow:0 2px 44px rgba(200,164,74,.45);
+}
+.hero-sub{
+  font-family:'Cinzel',serif;font-weight:400;
+  font-size:.95rem;color:var(--gl);
+  margin-bottom:1.9rem;letter-spacing:7px;text-transform:uppercase;
+}
+.hero-linea{
+  width:min(230px,60vw);height:1px;margin:0 auto 1.9rem;
+  background:linear-gradient(90deg,transparent,var(--g),transparent);
+}
+.hero-fecha{
+  font-size:.68rem;font-weight:600;letter-spacing:3.5px;
+  text-transform:uppercase;color:rgba(255,255,255,.82);
+  background:var(--glass);border:1px solid var(--glass-line);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border-radius:3px;padding:10px 22px;display:inline-block;margin-bottom:2.6rem;
+}
+/* en pantallas angostas la fecha y el encabezado entran en un solo renglón */
+@media (max-width:400px){
+  .hero-fecha{font-size:.6rem;letter-spacing:2.2px;padding:9px 16px}
+  .hero-pre{font-size:.55rem;letter-spacing:4px}
+}
+.scroll-hint{
+  font-size:.58rem;color:rgba(255,255,255,.35);
+  font-weight:700;letter-spacing:3px;text-transform:uppercase;
+}
+.scroll-hint::after{
+  content:'';display:block;width:1px;height:34px;margin:10px auto 0;
+  background:linear-gradient(180deg,rgba(200,164,74,.85),transparent);
+  animation:hint-drop 2s ease-in-out infinite;
+}
+@keyframes hint-drop{0%,100%{opacity:.2;transform:scaleY(.5)}50%{opacity:1;transform:scaleY(1)}}
+
+/* ─── SEPARADORES ─── */
+.ornament{
+  text-align:center;padding:1.4rem 0;
+  font-size:.8rem;color:var(--g);letter-spacing:12px;opacity:.6;
+}
+
+/* ─── TÍTULOS DE SECCIÓN ─── */
+.sec{padding:4.2rem 1.6rem;text-align:center}
+.sec-title{
+  font-family:'Cinzel',serif;font-weight:400;
+  font-size:clamp(1.35rem,5.6vw,1.8rem);
+  color:#fff;margin-bottom:.7rem;letter-spacing:3px;
+}
+.sec-subtitle{
+  font-size:.6rem;font-weight:700;letter-spacing:3.4px;
+  text-transform:uppercase;color:var(--g);opacity:.9;
+  margin-bottom:2.3rem;display:block;
+}
+
+/* ════════════════════════
+   CUENTA REGRESIVA
+════════════════════════ */
+.countdown-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:9px;max-width:400px;margin:0 auto;
+}
+.countdown-item{padding:1.2rem .3rem;overflow:hidden;position:relative}
+.countdown-num{
+  font-family:'Cinzel',serif;
+  font-size:clamp(1.6rem,7vw,2.2rem);font-weight:500;
+  color:var(--gl);line-height:1;display:block;
+  text-shadow:0 0 26px rgba(200,164,74,.35);
+}
+.countdown-lbl{
+  font-size:.5rem;font-weight:700;letter-spacing:2px;
+  text-transform:uppercase;color:rgba(255,255,255,.5);margin-top:7px;display:block;
+}
+
+/* ════════════════════════
+   INVITADOS
+════════════════════════ */
+.invitados-box{padding:1.8rem 1.4rem;max-width:400px;margin:0 auto}
+.invitados-list{
+  list-style:none;display:flex;flex-direction:column;gap:9px;
+}
+.invitados-list li{
+  font-size:.9rem;font-weight:500;color:#fff;
+  background:rgba(200,164,74,.07);
+  border:1px solid rgba(200,164,74,.2);
+  border-radius:3px;padding:10px 20px;
+  display:flex;align-items:center;gap:10px;justify-content:center;
+}
+.invitados-list li::before{content:'◆';font-size:.5rem;color:var(--g)}
+
+/* ════════════════════════
+   GALERÍA 3D
+════════════════════════ */
+#anchor-galeria{
+  width:100%;height:min(420px,62vh);
+  margin:0 auto;cursor:grab;touch-action:pan-y;
+  pointer-events:auto;
+}
+#anchor-galeria:active{cursor:grabbing}
+.galeria-hint{
+  font-size:.58rem;font-weight:700;letter-spacing:2.5px;
+  text-transform:uppercase;color:rgba(255,255,255,.34);margin-top:.6rem;
+}
+.galeria-dots{display:flex;gap:7px;justify-content:center;margin-top:1rem}
+.galeria-dots i{
+  width:6px;height:6px;border-radius:50%;
+  background:rgba(255,255,255,.18);transition:all .3s;
+}
+.galeria-dots i.on{background:var(--gl);width:20px;border-radius:3px}
+/* respaldo en 2D si no hay 3D */
+.galeria-grid{display:none;grid-template-columns:1fr 1fr;gap:10px;max-width:400px;margin:1.5rem auto 0}
+.galeria-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:3px;border:1px solid rgba(200,164,74,.3);cursor:pointer}
+.galeria-grid img:first-child{grid-column:1/-1;aspect-ratio:16/9}
+body.no3d .galeria-grid{display:grid}
+body.no3d #anchor-galeria,body.no3d .galeria-hint,body.no3d .galeria-dots{display:none}
+
+/* ════════════════════════
+   DETALLES
+════════════════════════ */
+.detalles-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:10px;max-width:420px;margin:0 auto;
+}
+.detalle-card{
+  padding:1.4rem 1rem;display:flex;flex-direction:column;gap:5px;
+  transition:transform .25s ease,border-color .25s ease;
+}
+.detalle-card:hover{border-color:var(--g);transform:translateY(-3px)}
+.detalle-card.full{grid-column:1/-1}
+.detalle-card.tap{cursor:pointer}
+.detalle-icon{font-size:1.4rem}
+.detalle-lbl{font-size:.54rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g)}
+.detalle-val{font-size:.9rem;font-weight:500;color:#fff;line-height:1.45}
+.detalle-hint{font-size:.6rem;color:rgba(255,255,255,.38);font-weight:600;margin-top:2px}
+
+/* ════════════════════════
+   DRESS CODE
+════════════════════════ */
+.dresscode-box{padding:1.6rem 1.3rem;max-width:400px;margin:0 auto}
+.dresscode-items{display:flex;flex-direction:column;gap:12px}
+.dresscode-item{
+  display:flex;align-items:center;gap:14px;
+  background:rgba(200,164,74,.06);border-radius:3px;padding:12px 16px;text-align:left;
+}
+.dresscode-item .em{font-size:1.6rem;flex-shrink:0}
+.dresscode-txt strong{
+  display:block;font-size:.72rem;font-weight:700;letter-spacing:1.4px;
+  color:var(--gl);text-transform:uppercase;
+}
+.dresscode-txt p{font-size:.82rem;color:rgba(255,255,255,.68);margin-top:3px;line-height:1.45}
+
+/* ════════════════════════
+   BOTONES
+════════════════════════ */
+.btn{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:'Montserrat',sans-serif;font-size:.78rem;font-weight:700;
+  letter-spacing:1.4px;text-transform:uppercase;
+  border-radius:50px;padding:.95rem 1.9rem;
+  text-decoration:none;color:#fff;border:none;cursor:pointer;
+  transition:transform .2s,box-shadow .2s;
+}
+.btn:active{transform:scale(.96)}
+.btn-linea{
+  background:transparent;border:1px solid var(--g);color:var(--gl);
+}
+.btn-oro{background:linear-gradient(135deg,var(--gl),var(--g));color:#0b0b0c;box-shadow:0 6px 22px rgba(0,0,0,.55);margin:4px}
+.btn-drive{background:linear-gradient(135deg,#2b2b30,#141418);border:1px solid var(--glass-line);color:#fff}
+.btn-wa{background:#1f8f4a;font-size:.85rem;padding:1.05rem 2.1rem;animation:wa-pulse 2.4s ease-in-out infinite}
+@keyframes wa-pulse{0%,100%{box-shadow:0 0 0 0 rgba(31,143,74,.5)}50%{box-shadow:0 0 0 18px rgba(31,143,74,0)}}
+.wa-ico{width:22px;height:22px;flex-shrink:0}
+
+.box-txt{max-width:400px;margin:0 auto;padding:1.9rem 1.4rem}
+.box-txt p{font-size:.86rem;color:rgba(255,255,255,.7);line-height:1.7;margin-bottom:1.4rem}
+
+/* ════════════════════════
+   REGALO — CAJA 3D
+════════════════════════ */
+#anchor-regalo{
+  width:min(300px,72vw);height:min(300px,72vw);
+  margin:0 auto;cursor:pointer;pointer-events:auto;
+}
+.regalo-hint{
+  font-size:.58rem;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;
+  color:rgba(255,255,255,.4);margin-top:-.5rem;transition:opacity .4s;
+}
+.cvu-reveal{
+  max-height:0;opacity:0;overflow:hidden;
+  transition:max-height .8s cubic-bezier(.16,1,.3,1),opacity .6s ease .2s;
+}
+.cvu-reveal.open{max-height:560px;opacity:1}
+.cvu-datos{
+  background:rgba(200,164,74,.06);border:1px solid rgba(200,164,74,.26);
+  border-radius:3px;padding:1.1rem;margin:1.2rem auto;text-align:left;max-width:340px;
+}
+.cvu-row{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);
+}
+.cvu-row:last-child{border-bottom:none}
+.cvu-row span:first-child{font-size:.56rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--g);flex-shrink:0}
+.cvu-row span:last-child{font-size:.8rem;font-weight:600;color:#fff;text-align:right;word-break:break-all}
+
+/* ════════════════════════
+   QR
+════════════════════════ */
+.qr-wrap{background:#fff;border-radius:4px;padding:11px;display:inline-block;margin-bottom:1.3rem}
+.qr-wrap img{width:156px;height:156px;display:block}
+
+/* ════════════════════════
+   CONFIRMACIÓN
+════════════════════════ */
+.sec-confirm{padding:5rem 1.6rem 3rem;text-align:center}
+.confirm-emoji{font-size:3rem;display:block;margin-bottom:1.1rem;animation:spin-slow 4.5s ease-in-out infinite}
+@keyframes spin-slow{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(6deg) scale(1.06)}}
+.confirm-tit{font-family:'Cinzel',serif;font-weight:400;font-size:clamp(1.5rem,6.4vw,2.1rem);color:#fff;letter-spacing:3px;margin-bottom:.7rem}
+.confirm-sub{font-size:.85rem;color:rgba(255,255,255,.58);margin:0 auto 2.4rem;max-width:310px;line-height:1.7}
+.footer{
+  margin-top:3.4rem;font-size:.6rem;color:rgba(255,255,255,.26);
+  font-weight:600;letter-spacing:2px;text-transform:uppercase;line-height:2;
+}
+.footer a{color:var(--g);text-decoration:none;font-weight:700}
+
+/* ─── MODALES ─── */
+.modal-overlay{
+  display:none;position:fixed;inset:0;z-index:9000;
+  background:rgba(0,0,0,.9);backdrop-filter:blur(6px);
+  align-items:center;justify-content:center;padding:1.2rem;
+}
+.modal-overlay.active{display:flex;animation:fade-in .25s ease both}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+#modal-foto img{max-width:100%;max-height:86vh;border-radius:4px;box-shadow:0 20px 60px rgba(0,0,0,.8)}
+
+/* ─── AVISO (toast) ─── */
+#toast{
+  position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);
+  z-index:9800;background:rgba(10,10,12,.96);
+  border:1px solid var(--glass-line);border-radius:50px;
+  padding:11px 22px;font-size:.74rem;font-weight:600;color:#fff;
+  opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.16,1,.3,1);
+  backdrop-filter:blur(10px);max-width:88vw;text-align:center;
+}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ─── APARICIÓN AL HACER SCROLL ─── */
+.r{opacity:0;transform:translateY(38px);transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
+.r.v{opacity:1;transform:none}
+.r.d1{transition-delay:.1s}.r.d2{transition-delay:.2s}
+.r.d3{transition-delay:.3s}.r.d4{transition-delay:.4s}
+
+/* Si el usuario pidió menos animación */
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .r{opacity:1;transform:none}
+}
+
+/* Aviso sólo visible al abrir el archivo con doble clic en la PC */
+#aviso-local{
+  display:none;position:fixed;left:12px;right:12px;
+  top:calc(env(safe-area-inset-top,0px) + 12px);
+  z-index:9900;background:rgba(200,164,74,.96);color:#141210;
+  border-radius:4px;padding:11px 14px;font-size:.72rem;font-weight:700;
+  line-height:1.5;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.7);
+}
+</style>
+</head>
+<body>
+
+<div class="bg-base"></div>
+<div class="bg-hero" id="bg-hero"></div>
+<canvas id="gl-bg"></canvas>
+<canvas id="gl-fg"></canvas>
+<div class="petals-bg" id="petals"></div>
+
+<audio id="musica" loop preload="auto">
+  <source src="musica.mp3" type="audio/mpeg">
+</audio>
+<button id="btn-musica" aria-label="Música">🎵</button>
+
+<div id="aviso-local">
+  ⚠️ Estás abriendo el archivo con doble clic.<br>
+  Para verla completa en la PC, abrí <b>VER INVITACION.bat</b>
+</div>
+
+<!-- ════════════════════════════════════
+  INTRO — SOBRE 3D
+════════════════════════════════════ -->
+<div id="intro"></div>
+<div class="intro-ui" id="intro-ui">
+  <span class="intro-pre">Tenés una invitación</span>
+  <h2 class="intro-tit" data-cfg="introTitulo">Los 18 de Bautista</h2>
+  <button class="intro-btn" id="btn-abrir">Tocá para abrir</button>
+</div>
+<button class="intro-skip" id="btn-skip">Saltar</button>
+<div id="flash"></div>
+
+<div class="page" id="page">
+
+<!-- ════════════════════════════════════
+  1 · PORTADA
+════════════════════════════════════ -->
+<section class="hero">
+  <!-- EL 18 EN 3D -->
+  <div id="anchor-18" class="r"></div>
+
+  <div class="foto-wrap r d1">
+    <div class="foto-tilt" id="foto-tilt">
+      <div class="foto-principal" role="img" aria-label="Foto del cumpleañero"></div>
+      <div class="foto-ring"></div>
+    </div>
+  </div>
+
+  <span class="hero-pre r d2">Tengo el agrado de invitarte</span>
+  <h1 class="hero-nombre r d2" data-cfg="nombre">Bautista</h1>
+  <p class="hero-sub r d3" data-cfg="subtitulo">Mis 18 Años</p>
+  <div class="hero-linea r d3"></div>
+  <div class="hero-fecha r d3" data-cfg="fechaTexto">Sábado 14 de agosto · 22:00 hs</div>
+
+  <p class="scroll-hint r d4">deslizá para ver</p>
+</section>
+
+<!-- ════════════════════════════════════
+  2 · CUENTA REGRESIVA
+════════════════════════════════════ -->
+<section class="sec">
+  <h2 class="sec-title r">Falta cada vez menos</h2>
+  <span class="sec-subtitle r d1">Para la noche de mis 18</span>
+  <div class="countdown-grid r d2">
+    <div class="countdown-item glass"><span class="countdown-num" id="cd-dias">00</span><span class="countdown-lbl">días</span></div>
+    <div class="countdown-item glass"><span class="countdown-num" id="cd-hs">00</span><span class="countdown-lbl">horas</span></div>
+    <div class="countdown-item glass"><span class="countdown-num" id="cd-min">00</span><span class="countdown-lbl">min</span></div>
+    <div class="countdown-item glass"><span class="countdown-num" id="cd-seg">00</span><span class="countdown-lbl">seg</span></div>
+  </div>
+</section>
+
+<div class="ornament">✦ ◆ ✦</div>
+
+<!-- ════════════════════════════════════
+  3 · INVITADOS
+════════════════════════════════════ -->
+<section class="sec">
+  <h2 class="sec-title r">Esta invitación es para</h2>
+  <span class="sec-subtitle r d1">Los quiero conmigo esa noche</span>
+  <div class="invitados-box glass r d2">
+    <ul class="invitados-list" id="lista-invitados"></ul>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+  4 · GALERÍA 3D
+════════════════════════════════════ -->
+<section class="sec">
+  <h2 class="sec-title r">Dieciocho años</h2>
+  <span class="sec-subtitle r d1">Un recorrido en imágenes</span>
+
+  <div id="anchor-galeria" class="r d2"></div>
+  <div class="galeria-dots" id="galeria-dots"></div>
+  <p class="galeria-hint">arrastrá para girar · tocá una foto para ampliar</p>
+
+  <!-- Respaldo 2D (sólo si el celular no soporta 3D) -->
+  <div class="galeria-grid" id="galeria-2d"></div>
+</section>
+
+<div class="ornament">✦ ◆ ✦</div>
+
+<!-- ════════════════════════════════════
+  5 · DETALLES DE LA FIESTA
+════════════════════════════════════ -->
+<section class="sec">
+  <h2 class="sec-title r">La recepción</h2>
+  <span class="sec-subtitle r d1">Todo lo que necesitás saber</span>
+  <div class="detalles-grid r d2">
+    <div class="detalle-card glass">
+      <span class="detalle-icon">📅</span><span class="detalle-lbl">Fecha</span>
+      <span class="detalle-val" data-cfg="fechaLarga">Sábado 14 de agosto de 2027</span>
+    </div>
+    <div class="detalle-card glass">
+      <span class="detalle-icon">🕙</span><span class="detalle-lbl">Hora</span>
+      <span class="detalle-val" data-cfg="hora">22:00 hs</span>
+    </div>
+    <div class="detalle-card glass">
+      <span class="detalle-icon">⏳</span><span class="detalle-lbl">Duración</span>
+      <span class="detalle-val" data-cfg="duracion">Hasta que salga el sol</span>
+    </div>
+    <div class="detalle-card glass">
+      <span class="detalle-icon">🥂</span><span class="detalle-lbl">Salón</span>
+      <span class="detalle-val" data-cfg="salon">Salón Regency</span>
+    </div>
+    <div class="detalle-card glass full tap" id="card-mapa">
+      <span class="detalle-icon">📍</span><span class="detalle-lbl">Dirección</span>
+      <span class="detalle-val" data-cfg="direccion">Av. Libertador 1240, San Juan</span>
+      <span class="detalle-hint">📲 Tocá para ver en Google Maps</span>
+    </div>
+    <div class="detalle-card glass full tap" id="card-agenda">
+      <span class="detalle-icon">🗓️</span><span class="detalle-lbl">Recordatorio</span>
+      <span class="detalle-val">Agendar en mi calendario</span>
+      <span class="detalle-hint">📲 Tocá para descargar el recordatorio</span>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+  6 · DRESS CODE
+════════════════════════════════════ -->
+<section class="sec">
+  <h2 class="sec-title r">Código de vestimenta</h2>
+  <span class="sec-subtitle r d1">Elegante · Formal</span>
+  <div class="dresscode-box glass r d2">
+    <div class="dresscode-items" id="lista-dresscode"></div>
+  </div>
+</section>
+
+<div class="ornament">✦ ◆ ✦</div>
+
+<!-- ════════════════════════════════════
+  7 · SUGERIR CANCIÓN
+════════════════════════════════════ -->
+<section class="sec">
+  <h2 class="sec-title r">La música de la noche</h2>
+  <span class="sec-subtitle r d1">Sumá tu tema a la lista</span>
+  <div class="box-txt glass r d2">
+    <p>¿Qué canción no puede faltar? Mandámela y la agregamos a la playlist de la fiesta.</p>
+    <a class="btn btn-linea" id="btn-cancion" href="#" target="_blank" rel="noopener">🎤 Sugerir canción</a>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+  8 · REGALO — CAJA 3D
+════════════════════════════════════ -->
+<section class="sec">
+  <h2 class="sec-title r">Si querés hacerme un regalo</h2>
+  <span class="sec-subtitle r d1">Tu presencia ya es el mejor regalo</span>
+
+  <div id="anchor-regalo" class="r d2"></div>
+  <p class="regalo-hint" id="regalo-hint">tocá el regalo para abrirlo</p>
+
+  <div class="cvu-reveal" id="cvu-reveal">
+    <div class="box-txt glass">
+      <p>Si además querés colaborar con un regalo, podés transferir a estos datos:</p>
+      <p style="font-size:.72rem;color:var(--g);opacity:.9;margin-bottom:.6rem">
+        ⓘ Datos de ejemplo — en tu invitación van los tuyos.
+      </p>
+      <div class="cvu-datos">
+        <div class="cvu-row"><span>Nombre</span><span data-cfg="cvuNombre">Nombre del cumpleañero</span></div>
+        <div class="cvu-row"><span>Banco</span><span data-cfg="cvuBanco">Banco o billetera</span></div>
+        <div class="cvu-row"><span>CVU</span><span id="cvu-num" data-cfg="cvu">0000000000000000000000</span></div>
+        <div class="cvu-row"><span>Alias</span><span id="alias-txt" data-cfg="alias">alias.de.ejemplo</span></div>
+      </div>
+      <button class="btn btn-oro" id="btn-copiar-cvu">📋 Copiar CVU</button>
+      <button class="btn btn-oro" id="btn-copiar-alias">📋 Copiar alias</button>
+    </div>
+  </div>
+</section>
+
+<div class="ornament">✦ ◆ ✦</div>
+
+<!-- ════════════════════════════════════
+  9 · FOTOS DE LA FIESTA / QR
+════════════════════════════════════ -->
+<section class="sec">
+  <h2 class="sec-title r">Compartí tus fotos</h2>
+  <span class="sec-subtitle r d1">Subí los recuerdos de esa noche</span>
+  <div class="box-txt glass r d2">
+    <p>Escaneá el QR o tocá el botón para subir tus fotos y videos al álbum compartido.</p>
+    <div class="qr-wrap"><img id="qr-img" src="" alt="Código QR del álbum"></div>
+    <br>
+    <a class="btn btn-drive" id="btn-drive" href="#" target="_blank" rel="noopener">📁 Subir fotos al álbum</a>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+  10 · CONFIRMACIÓN
+════════════════════════════════════ -->
+<section class="sec-confirm">
+  <span class="confirm-emoji r">🥂</span>
+  <h2 class="confirm-tit r d1">Confirmá tu asistencia</h2>
+  <p class="confirm-sub r d2">Es importante que nos avises si venís, para reservar tu lugar en la mesa. ¡Te espero!</p>
+
+  <a class="btn btn-wa r d3" id="btn-confirmar" href="#" target="_blank" rel="noopener">
+    <svg class="wa-ico" viewBox="0 0 32 32" fill="none">
+      <path d="M16 5C9.925 5 5 9.925 5 16c0 2.1.563 4.072 1.547 5.768L5.25 26.75l5.13-1.344A10.96 10.96 0 0016 27c6.075 0 11-4.925 11-11S22.075 5 16 5zm-2.94 6c.248 0 .512.002.735.012.263.01.55.027.825.633.32.687.98 2.394 1.063 2.567.083.174.138.376.028.607-.11.23-.165.376-.33.578-.165.202-.347.45-.495.605-.165.174-.338.366-.146.716.193.35.86 1.42 1.85 2.3 1.274 1.137 2.348 1.485 2.688 1.65.34.165.54.138.743-.083.202-.22.852-.99 1.08-1.33.229-.34.458-.284.77-.174.311.11 1.98.935 2.32 1.1.34.165.567.247.65.385.083.138.083.798-.193 1.568-.275.77-1.613 1.513-2.217 1.568-.57.055-1.1.257-3.703-.77-3.117-1.228-5.08-4.42-5.233-4.62-.156-.202-1.265-1.678-1.265-3.2 0-1.522.798-2.274 1.081-2.586.284-.312.615-.394.825-.394z" fill="white"/>
+    </svg>
+    Confirmar asistencia
+  </a>
+
+  <p class="footer r d4">
+    Modelo de muestra · Pedí la tuya<br>
+    <a href="https://wa.me/5492645234646" target="_blank" rel="noopener">📱 264-523-4646</a><br>
+    ServiGraf · San Juan
+  </p>
+</section>
+
+</div><!-- fin .page -->
+
+<div class="modal-overlay" id="modal-foto"><img id="modal-foto-img" src="" alt=""></div>
+<div id="toast"></div>
+
+<script src="lib/three.min.js"></script>
+<script>
+/* ══════════════════════════════════════════════════════════════
+   ╔════════════════════════════════════════════════════════╗
+   ║   ZONA PARA EDITAR — TODOS LOS DATOS DEL EVENTO        ║
+   ║   Cambiá sólo lo que está entre comillas.              ║
+   ╚════════════════════════════════════════════════════════╝
+══════════════════════════════════════════════════════════════ */
+const CFG = {
+
+  /* ── NOMBRE Y TEXTOS DE LA PORTADA ── */
+  nombre:       'Bautista',
+  introTitulo:  'Los 18 de Bautista',
+  subtitulo:    'Mis 18 Años',
+  inicial:      'B',                       // letra del sello del sobre
+  fechaTexto:   'Sábado 14 de agosto · 22:00 hs',
+
+  /* ── FECHA REAL DEL EVENTO (para la cuenta regresiva) ──
+     Formato:  'AÑO-MES-DÍAThora:minutos:00'   →  2027-08-14T22:00:00 */
+  fechaEvento:  '2027-08-14T22:00:00',
+
+  /* ── DETALLES DE LA FIESTA ── */
+  fechaLarga:   'Sábado 14 de agosto de 2027',
+  hora:         '22:00 hs',
+  duracion:     'Hasta que salga el sol',
+  salon:        'Salón Regency',
+  direccion:    'Av. Libertador 1240, San Juan',
+
+  /* ── TELÉFONO PARA CONFIRMAR (con 549 y sin espacios ni guiones) ── */
+  telefono:     '5492645234646',
+
+  /* ── DATOS PARA TRANSFERIR ── */
+  cvuNombre:    'Nombre del cumpleañero',
+  cvuBanco:     'Banco o billetera',
+  cvu:          '0000000000000000000000',
+  alias:        'alias.de.ejemplo',
+
+  /* ── ÁLBUM COMPARTIDO (Google Drive / Fotos) ── */
+  linkAlbum:    'https://drive.google.com/',
+
+  /* ── LISTA DE INVITADOS ── */
+  invitados: [
+    'Familia Gómez',
+    'Martín y Julieta',
+    'Los chicos del colegio',
+    'El equipo de fútbol'
+  ],
+
+  /* ── DRESS CODE ── */
+  dresscode: [
+    ['👔','Caballeros','Traje oscuro o saco con camisa. Corbata opcional.'],
+    ['👗','Damas','Vestido de fiesta o conjunto elegante.'],
+    ['🖤','Paleta de la noche','Negro, gris y dorado. Se pide evitar el blanco total.']
+  ],
+
+  /* ── FOTOS DE LA GALERÍA 3D (poné las que tengas en la carpeta "fotos") ── */
+  fotos: [
+    'fotos/galeria1.jpg',
+    'fotos/galeria2.jpg',
+    'fotos/galeria3.jpg',
+    'fotos/galeria4.jpg'
+  ]
+};
+/* ══════════════ FIN DE LA ZONA PARA EDITAR ══════════════ */
+
+
+/* ══════════════════════════════════════════════════════════════
+   DE ACÁ PARA ABAJO ES EL MOTOR 3D — no hace falta tocar nada
+══════════════════════════════════════════════════════════════ */
+(function(){
+'use strict';
+
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const clamp  = (v,a,b) => v<a?a:(v>b?b:v);
+const lerp   = (a,b,t) => a+(b-a)*t;
+const rand   = (a,b) => a+Math.random()*(b-a);
+// suavizados
+const easeOut  = t => 1-Math.pow(1-t,3);
+const easeIO   = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+const easeBack = t => 1+2.7*Math.pow(t-1,3)+1.7*Math.pow(t-1,2);
+// tramo de tiempo normalizado entre a y b
+const seg = (t,a,b) => clamp((t-a)/(b-a),0,1);
+
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ─────────────────────────────────────────
+   1 · CONTENIDO: volcar CFG en la página
+───────────────────────────────────────── */
+$$('[data-cfg]').forEach(el=>{
+  const v = CFG[el.dataset.cfg];
+  if (v != null && v !== '') el.textContent = v;
+});
+
+// invitados
+$('#lista-invitados').innerHTML = (CFG.invitados||[]).map(n=>`<li>${n}</li>`).join('');
+
+// dress code
+$('#lista-dresscode').innerHTML = (CFG.dresscode||[]).map(d=>
+  `<div class="dresscode-item"><span class="em">${d[0]}</span>
+     <div class="dresscode-txt"><strong>${d[1]}</strong><p>${d[2]}</p></div></div>`).join('');
+
+// galería 2D de respaldo
+$('#galeria-2d').innerHTML = (CFG.fotos||[]).map((f,i)=>
+  `<img src="${f}" alt="Foto ${i+1}" loading="lazy">`).join('');
+$('#galeria-2d').addEventListener('click', e=>{
+  if (e.target.tagName === 'IMG') abrirFoto(e.target.src);
+});
+
+// puntitos de la galería 3D
+$('#galeria-dots').innerHTML = (CFG.fotos||[]).map(()=>'<i></i>').join('');
+
+// enlaces de WhatsApp / mapa / álbum
+const wa = txt => `https://wa.me/${CFG.telefono}?text=${encodeURIComponent(txt)}`;
+$('#btn-cancion').href   = wa(`¡Hola ${CFG.nombre}! Mi sugerencia de canción para tu fiesta es: `);
+$('#btn-confirmar').href = wa(`¡Hola ${CFG.nombre}! Confirmo mi asistencia a tus 18 🥂`);
+$('#btn-drive').href     = CFG.linkAlbum;
+$('#qr-img').src = 'https://api.qrserver.com/v1/create-qr-code/?size=312x312&margin=0&data=' + encodeURIComponent(CFG.linkAlbum);
+$('#card-mapa').addEventListener('click',()=>{
+  window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(CFG.direccion),'_blank');
+});
+
+/* ─── Recordatorio para el calendario (archivo .ics) ─── */
+$('#card-agenda').addEventListener('click',()=>{
+  const ini = new Date(CFG.fechaEvento);
+  const fin = new Date(ini.getTime() + 7*3600*1000);
+  const z = n => String(n).padStart(2,'0');
+  const fmt = d => d.getUTCFullYear()+z(d.getUTCMonth()+1)+z(d.getUTCDate())+'T'+z(d.getUTCHours())+z(d.getUTCMinutes())+'00Z';
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ServiGraf//Invitacion//ES','BEGIN:VEVENT',
+    'UID:'+Date.now()+'@servigraf','DTSTAMP:'+fmt(new Date()),
+    'DTSTART:'+fmt(ini),'DTEND:'+fmt(fin),
+    'SUMMARY:Los 18 de '+CFG.nombre,
+    'LOCATION:'+(CFG.salon?CFG.salon+' - ':'')+CFG.direccion,
+    'DESCRIPTION:¡Te esperamos!','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  a.download = 'Los-18-de-'+CFG.nombre.replace(/\s+/g,'-')+'.ics';
+  a.click();
+  toast('🗓️ Recordatorio descargado');
+});
+
+/* ─── Copiar CVU / alias ─── */
+function copiar(txt,msg){
+  const ok = ()=>toast(msg);
+  if (navigator.clipboard && location.protocol!=='file:'){
+    navigator.clipboard.writeText(txt).then(ok).catch(()=>fallback());
+  } else fallback();
+  function fallback(){
+    const t=document.createElement('textarea');
+    t.value=txt;t.style.position='fixed';t.style.opacity='0';
+    document.body.appendChild(t);t.select();
+    try{document.execCommand('copy');ok();}catch(e){toast('No se pudo copiar');}
+    document.body.removeChild(t);
+  }
+}
+$('#btn-copiar-cvu').addEventListener('click',()=>copiar(CFG.cvu,'✅ CVU copiado'));
+$('#btn-copiar-alias').addEventListener('click',()=>copiar(CFG.alias,'✅ Alias copiado'));
+
+/* ─── Aviso (toast) ─── */
+let toastT;
+function toast(msg){
+  const t=$('#toast');t.textContent=msg;t.classList.add('on');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);
+}
+
+/* ─── Modal de foto ─── */
+// Al tocar la pantalla en el celular, el navegador manda el "click" un rato
+// después de soltar el dedo. Ese click caía sobre el modal recién abierto y lo
+// cerraba al instante: parecía que no abría. Por eso se ignoran los cierres
+// durante el primer medio segundo.
+let modalAbiertoEn = 0;
+function abrirFoto(src){
+  $('#modal-foto-img').src = src;
+  $('#modal-foto').classList.add('active');
+  modalAbiertoEn = performance.now();
+}
+$('#modal-foto').addEventListener('click',()=>{
+  if (performance.now() - modalAbiertoEn < 500) return;
+  $('#modal-foto').classList.remove('active');
+});
+
+/* ─── Cuenta regresiva ─── */
+const fechaEvento = new Date(CFG.fechaEvento);
+const cd = {d:$('#cd-dias'),h:$('#cd-hs'),m:$('#cd-min'),s:$('#cd-seg')};
+function tickCountdown(){
+  const diff = fechaEvento - new Date();
+  const p = n => String(Math.max(0,n)).padStart(2,'0');
+  if (diff <= 0){ cd.d.textContent=cd.h.textContent=cd.m.textContent=cd.s.textContent='00'; return; }
+  cd.d.textContent = p(Math.floor(diff/86400000));
+  cd.h.textContent = p(Math.floor(diff%86400000/3600000));
+  cd.m.textContent = p(Math.floor(diff%3600000/60000));
+  cd.s.textContent = p(Math.floor(diff%60000/1000));
+}
+tickCountdown(); setInterval(tickCountdown,1000);
+
+/* ─── Aparición al hacer scroll ─── */
+const obs = new IntersectionObserver(es=>{
+  es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('v'); obs.unobserve(e.target); } });
+},{threshold:.12});
+$$('.r').forEach(el=>obs.observe(el));
+
+/* ─── Alto real de la pantalla en el celu ─── */
+const setVh = () => document.documentElement.style.setProperty('--vh', window.innerHeight+'px');
+setVh(); addEventListener('resize',setVh); addEventListener('orientationchange',setVh);
+
+/* ─── Aviso si abrieron el archivo con doble clic ─── */
+if (location.protocol === 'file:') $('#aviso-local').style.display='block';
+
+/* ─── Foto de fondo: se desvanece al bajar ─── */
+addEventListener('scroll',()=>{
+  const f = clamp(1 - scrollY/(innerHeight*.9),0,1);
+  $('#bg-hero').style.opacity = (.34*f).toFixed(3);
+},{passive:true});
+
+
+/* ══════════════════════════════════════════════════════════════
+   2 · MOTOR 3D
+══════════════════════════════════════════════════════════════ */
+const T = window.THREE;
+
+function soportaWebGL(){
+  try{
+    const c=document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl2')||c.getContext('webgl')));
+  }catch(e){ return false; }
+}
+
+// Si no hay 3D → modo simple con destellos CSS y galería en 2D
+if (!T || !soportaWebGL() || REDUCED){
+  document.body.classList.add('no3d');
+  $('#gl-bg').style.display='none'; $('#gl-fg').style.display='none';
+  const cont=$('#petals'), ems=['✦','✧','◆','·','✦'];
+  for(let i=0;i<20;i++){
+    const p=document.createElement('div');p.className='petal';
+    p.textContent=ems[(Math.random()*ems.length)|0];
+    p.style.left=(Math.random()*100)+'vw';
+    p.style.fontSize=(Math.random()*.7+.5)+'rem';
+    p.style.animationDuration=(Math.random()*10+9)+'s';
+    p.style.animationDelay=(Math.random()*10)+'s';
+    cont.appendChild(p);
+  }
+  terminarIntroSimple();
+} else {
+  arrancar3D();
+}
+
+function terminarIntroSimple(){
+  $('#btn-abrir').addEventListener('click', ()=>{
+    $('#intro').classList.add('off'); $('#intro-ui').classList.add('off'); $('#btn-skip').classList.add('off');
+    document.body.classList.remove('intro-lock');
+    setTimeout(()=>{ $('#intro').style.display='none'; },900);
+    $('#btn-musica').classList.add('on'); playMusica();
+  });
+  $('#btn-skip').addEventListener('click',()=>$('#btn-abrir').click());
+  document.body.classList.add('intro-lock');
+}
+
+/* ── Música ── */
+const audio = $('#musica');
+let musicaOn = false;
+function playMusica(){
+  audio.volume = 0;
+  const pr = audio.play();
+  if (pr && pr.catch) pr.catch(()=>{ musicaOn=false; $('#btn-musica').textContent='🎵'; });
+  musicaOn = true; $('#btn-musica').textContent='🔊';
+  // sube el volumen de a poco
+  let v=0; const iv=setInterval(()=>{ v+=.02; audio.volume=Math.min(v,.42); if(v>=.42) clearInterval(iv); },60);
+}
+$('#btn-musica').addEventListener('click',()=>{
+  if (audio.paused){ playMusica(); }
+  else { audio.pause(); musicaOn=false; $('#btn-musica').textContent='🎵'; }
+});
+
+
+/* ══════════════════════════════════════════════════════════════
+   MOTOR PRINCIPAL
+══════════════════════════════════════════════════════════════ */
+function arrancar3D(){
+
+  /* ── Nivel de detalle según el dispositivo ── */
+  const anchoCorto = Math.min(innerWidth, innerHeight);
+  const nucleos = navigator.hardwareConcurrency || 4;
+  const Q = (anchoCorto < 420 || nucleos <= 4) ? 0 : (anchoCorto < 900 ? 1 : 2);   // 0 bajo · 1 medio · 2 alto
+  const DPR = Math.min(devicePixelRatio || 1, Q === 0 ? 1.5 : 2);
+
+  const COL = { oro:0xc8a44a, oroClaro:0xf3e0a6, oroOsc:0x8a6b23, humo:0x4a4a52, crema:0xfff4d8 };
+
+  /* ─────────────────────────────
+     Texturas hechas por código
+  ───────────────────────────── */
+  function texPunto(){
+    const c=document.createElement('canvas'); c.width=c.height=64;
+    const x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,'rgba(255,255,255,1)');
+    g.addColorStop(.35,'rgba(255,238,190,.72)');
+    g.addColorStop(1,'rgba(200,164,74,0)');
+    x.fillStyle=g; x.fillRect(0,0,64,64);
+    const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; return t;
+  }
+  // lámina de oro flotando: un rombo finito con brillo en el medio
+  function texLamina(){
+    const c=document.createElement('canvas'); c.width=c.height=128;
+    const x=c.getContext('2d');
+    const g=x.createLinearGradient(20,20,108,108);
+    g.addColorStop(0,'rgba(138,107,35,.55)');
+    g.addColorStop(.4,'rgba(243,224,166,.95)');
+    g.addColorStop(.62,'rgba(255,255,255,.98)');
+    g.addColorStop(1,'rgba(200,164,74,.5)');
+    x.fillStyle=g;
+    x.beginPath();
+    x.moveTo(64,4); x.lineTo(104,64); x.lineTo(64,124); x.lineTo(24,64);
+    x.closePath(); x.fill();
+    x.strokeStyle='rgba(255,248,225,.6)'; x.lineWidth=1.5;
+    x.beginPath(); x.moveTo(64,10); x.lineTo(64,118); x.stroke();
+    const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; return t;
+  }
+  // "cielo" de reflejo: hace que el dorado parezca metal de verdad sobre negro
+  function texEntorno(){
+    const c=document.createElement('canvas'); c.width=512; c.height=256;
+    const x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,0,256);
+    g.addColorStop(0,'#fff8e6'); g.addColorStop(.24,'#f0d79a');
+    g.addColorStop(.46,'#9a7a34'); g.addColorStop(.68,'#3a3128');
+    g.addColorStop(1,'#0a0a0b');
+    x.fillStyle=g; x.fillRect(0,0,512,256);
+    const luz=(cx,cy,r,col)=>{
+      const rg=x.createRadialGradient(cx,cy,0,cx,cy,r);
+      rg.addColorStop(0,col); rg.addColorStop(1,'rgba(0,0,0,0)');
+      x.fillStyle=rg; x.fillRect(cx-r,cy-r,r*2,r*2);
+    };
+    luz(110,44,115,'rgba(255,253,244,1)');
+    luz(378,62,95,'rgba(255,236,190,.95)');
+    luz(250,196,140,'rgba(190,160,110,.35)');
+    luz(36,150,80,'rgba(255,228,170,.45)');
+    const t=new T.CanvasTexture(c);
+    t.mapping=T.EquirectangularReflectionMapping; t.colorSpace=T.SRGBColorSpace;
+    return t;
+  }
+  // papel del sobre: grano + sombreado suave para que el negro no se vea plano
+  function texPapel(base){
+    const c=document.createElement('canvas'); c.width=c.height=256;
+    const x=c.getContext('2d');
+    x.fillStyle=base; x.fillRect(0,0,256,256);
+    // luz que entra de arriba a la izquierda
+    const g=x.createLinearGradient(0,0,256,256);
+    g.addColorStop(0,'rgba(255,240,205,.22)');
+    g.addColorStop(.42,'rgba(255,255,255,0)');
+    g.addColorStop(1,'rgba(0,0,0,.55)');
+    x.fillStyle=g; x.fillRect(0,0,256,256);
+    // grano
+    x.fillStyle='#d8c088';
+    for(let i=0;i<3200;i++){
+      x.globalAlpha=Math.random()*.035;
+      x.fillRect(Math.random()*256,Math.random()*256,1.5,1.5);
+    }
+    x.globalAlpha=1;
+    const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace;
+    return t;
+  }
+  // lámina dorada (para bordes y marcos): degradé diagonal, no un color plano
+  function texOroLamina(){
+    const c=document.createElement('canvas'); c.width=c.height=256;
+    const x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,256,256);
+    g.addColorStop(0,'#5c4413'); g.addColorStop(.2,'#d9bd76');
+    g.addColorStop(.36,'#fff6da'); g.addColorStop(.52,'#c8a44a');
+    g.addColorStop(.7,'#7d611f'); g.addColorStop(.85,'#f3e0a6');
+    g.addColorStop(1,'#6a5018');
+    x.fillStyle=g; x.fillRect(0,0,256,256);
+    const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; return t;
+  }
+  // sombra blanda (mancha oscura difuminada)
+  function texSombra(){
+    const c=document.createElement('canvas'); c.width=c.height=128;
+    const x=c.getContext('2d'), g=x.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'rgba(0,0,0,.85)'); g.addColorStop(.5,'rgba(0,0,0,.4)');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=g; x.fillRect(0,0,128,128);
+    return new T.CanvasTexture(c);
+  }
+  // degradé para que el reflejo del piso se apague hacia abajo
+  function texDesvanecer(){
+    const c=document.createElement('canvas'); c.width=4; c.height=64;
+    const x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,0,64);
+    g.addColorStop(0,'#000'); g.addColorStop(.55,'#303030'); g.addColorStop(1,'#fff');
+    x.fillStyle=g; x.fillRect(0,0,4,64);
+    return new T.CanvasTexture(c);
+  }
+
+  const TEX = {
+    punto:texPunto(), lamina:texLamina(),
+    papel:texPapel('#131316'), oro:texOroLamina(), sombra:texSombra(),
+    fade:texDesvanecer()
+  };
+
+  /* ═════════════════════════════════════════
+     CAPA DE FONDO — polvo dorado y láminas
+  ═════════════════════════════════════════ */
+  const bgR = new T.WebGLRenderer({canvas:$('#gl-bg'), alpha:true, antialias:false, powerPreference:'high-performance'});
+  bgR.setPixelRatio(DPR);
+  // el "true" hace que el canvas mida en pantalla exactamente lo mismo que la
+  // ventana; sin eso, en celulares de densidad alta se agranda y se corre
+  bgR.setSize(innerWidth, innerHeight, true);
+
+  const bgScene = new T.Scene();
+  const bgCam = new T.PerspectiveCamera(62, innerWidth/innerHeight, .1, 120);
+  bgCam.position.z = 12;
+
+  // — polvo dorado —
+  const N_POLVO = [480, 850, 1400][Q];
+  const posP = new Float32Array(N_POLVO*3), colP = new Float32Array(N_POLVO*3);
+  const cOro  = new T.Color(COL.oroClaro), cOro2 = new T.Color(COL.oro), cBlanco = new T.Color(0xfff6e2);
+  for(let i=0;i<N_POLVO;i++){
+    posP[i*3]   = rand(-22,22);
+    posP[i*3+1] = rand(-30,30);
+    posP[i*3+2] = rand(-26,7);
+    const r = Math.random();
+    const c = r<.5 ? cOro : (r<.85 ? cOro2 : cBlanco);
+    colP[i*3]=c.r; colP[i*3+1]=c.g; colP[i*3+2]=c.b;
+  }
+  const gPolvo = new T.BufferGeometry();
+  gPolvo.setAttribute('position', new T.BufferAttribute(posP,3));
+  gPolvo.setAttribute('color',    new T.BufferAttribute(colP,3));
+  const polvo = new T.Points(gPolvo, new T.PointsMaterial({
+    size:.2, map:TEX.punto, vertexColors:true, transparent:true,
+    opacity:.8, depthWrite:false, blending:T.AdditiveBlending, sizeAttenuation:true
+  }));
+  bgScene.add(polvo);
+
+  // — luces suaves de fondo (bokeh) —
+  const bokeh = [];
+  for(let i=0;i<[4,6,9][Q];i++){
+    const s = new T.Sprite(new T.SpriteMaterial({
+      map:TEX.punto, color:(Math.random()<.5?COL.oro:COL.oroOsc),
+      transparent:true, opacity:rand(.04,.11), depthWrite:false, blending:T.AdditiveBlending
+    }));
+    s.position.set(rand(-16,16), rand(-24,24), rand(-20,-4));
+    s.scale.setScalar(rand(4,12));
+    s.userData = {vy:rand(.08,.22), fase:rand(0,6.3)};
+    bgScene.add(s); bokeh.push(s);
+  }
+
+  // — láminas de oro flotando —
+  const N_LAM = [14, 24, 36][Q];
+  const gLam = new T.PlaneGeometry(1,1);
+  const mLam = new T.MeshBasicMaterial({
+    map:TEX.lamina, transparent:true, side:T.DoubleSide,
+    depthWrite:false, opacity:.85, blending:T.AdditiveBlending
+  });
+  const laminas = new T.InstancedMesh(gLam, mLam, N_LAM);
+  laminas.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const lamDat = [];
+  const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _v = new T.Vector3(), _s = new T.Vector3();
+  for(let i=0;i<N_LAM;i++){
+    lamDat.push({
+      x:rand(-16,16), y:rand(-26,26), z:rand(-14,4),
+      s:rand(.22,.6), vy:rand(.35,1.1),
+      rx:rand(0,6.3), ry:rand(0,6.3), rz:rand(0,6.3),
+      dx:rand(.2,.75), dy:rand(.25,.9), dz:rand(.15,.6),
+      bal:rand(.35,1.1), fase:rand(0,6.3)
+    });
+  }
+  bgScene.add(laminas);
+
+  /* ═════════════════════════════════════════
+     CAPA DELANTERA — el 18, galería, regalo,
+     confeti y el sobre de la intro
+  ═════════════════════════════════════════ */
+  const fgCv = $('#gl-fg');
+  const fgR = new T.WebGLRenderer({canvas:fgCv, alpha:true, antialias:Q>0, powerPreference:'high-performance'});
+  fgR.setPixelRatio(DPR);
+  fgR.setSize(innerWidth, innerHeight, true);
+  fgR.autoClear = false;
+  fgR.toneMapping = T.ACESFilmicToneMapping;
+  fgR.toneMappingExposure = 1.12;
+
+  // mapa de reflejos para los metales
+  const pmrem = new T.PMREMGenerator(fgR);
+  pmrem.compileEquirectangularShader();
+  const ENV = pmrem.fromEquirectangular(texEntorno()).texture;
+
+  const matOro = (col, rough) => new T.MeshStandardMaterial({
+    color:col, metalness:1, roughness:rough, envMap:ENV, envMapIntensity:1.6
+  });
+
+  function lucesEstandar(scene, intensidad){
+    const k = intensidad || 1;
+    scene.add(new T.AmbientLight(0xfff0d8, .42*k));
+    const d = new T.DirectionalLight(0xfff6e6, 1.85*k); d.position.set(3,5,4); scene.add(d);
+    const p1 = new T.PointLight(COL.oroClaro, 24*k, 22); p1.position.set(-4,-1.5,4); scene.add(p1);
+    const p2 = new T.PointLight(0xffffff, 16*k, 22); p2.position.set(4.5,3,3); scene.add(p2);
+    return {p1,p2};
+  }
+
+  /* ─────────────────────────────
+     EL 18 EN 3D (portada)
+     Los números se dibujan como contornos y después se les da espesor
+     con ExtrudeGeometry. Así no hace falta ninguna fuente 3D externa.
+  ───────────────────────────── */
+  const el18 = $('#anchor-18');
+  const sc18 = new T.Scene();
+  const cam18 = new T.PerspectiveCamera(38, 1, .1, 60);
+  cam18.position.set(0, .1, 4.5);
+  cam18.lookAt(0,0,0);
+  lucesEstandar(sc18, 1);
+
+  const grupo18 = new T.Group();
+  armar18();
+  function armar18(){
+    /* ── contorno del "1" ── */
+    const X = -0.78;
+    const uno = new T.Shape();
+    uno.moveTo(X+0.13,  1.00);
+    uno.lineTo(X+0.13, -0.86);
+    uno.lineTo(X+0.45, -0.86);
+    uno.lineTo(X+0.45, -1.00);
+    uno.lineTo(X-0.45, -1.00);
+    uno.lineTo(X-0.45, -0.86);
+    uno.lineTo(X-0.13, -0.86);
+    uno.lineTo(X-0.13,  0.72);
+    uno.lineTo(X-0.46,  0.46);
+    uno.lineTo(X-0.46,  0.62);
+    uno.closePath();
+
+    /* ── contorno del "8" (un solo trazo, con dos huecos) ── */
+    const C = 0.72;
+    const ocho = new T.Shape();
+    ocho.moveTo(C, 1.00);
+    ocho.bezierCurveTo(C+0.46,  1.00, C+0.46,  0.30, C+0.16,  0.09);
+    ocho.bezierCurveTo(C+0.56, -0.12, C+0.56, -1.02, C,      -1.02);
+    ocho.bezierCurveTo(C-0.56, -1.02, C-0.56, -0.12, C-0.16,  0.09);
+    ocho.bezierCurveTo(C-0.46,  0.30, C-0.46,  1.00, C,       1.00);
+    const huecoA = new T.Path();
+    huecoA.absellipse(C,  0.52, 0.20, 0.28, 0, Math.PI*2, true);
+    const huecoB = new T.Path();
+    huecoB.absellipse(C, -0.50, 0.27, 0.33, 0, Math.PI*2, true);
+    ocho.holes.push(huecoA, huecoB);
+
+    const geo = new T.ExtrudeGeometry([uno, ocho], {
+      depth:.24, curveSegments:Q?18:10,
+      bevelEnabled:true, bevelThickness:.045, bevelSize:.038, bevelSegments:Q?3:1
+    });
+    geo.center();
+
+    const numeros = new T.Mesh(geo, matOro(0xf0cf82, .18));
+    grupo18.add(numeros);
+
+    // anillo fino que gira detrás del número
+    // aro fino que enmarca los números, como un medallón. Va detrás y casi
+    // paralelo a ellos: así nunca les pasa por delante ni parece una raya.
+    const anillo = new T.Mesh(new T.TorusGeometry(1.42, .019, 8, 80), matOro(0xd9bd76, .3));
+    anillo.position.z = -.3;
+    grupo18.add(anillo);
+    grupo18.userData.anillo = anillo;
+
+    // resplandor detrás (chico, para que se apague antes del borde del recuadro)
+    const halo = new T.Sprite(new T.SpriteMaterial({
+      map:TEX.punto, color:0xffdba4, transparent:true, opacity:.3,
+      depthWrite:false, blending:T.AdditiveBlending
+    }));
+    halo.scale.setScalar(3.4); halo.position.z = -1.8;
+    grupo18.add(halo);
+
+    // chispitas alrededor del número
+    const n = [30,60,90][Q], arr = new Float32Array(n*3);
+    for(let i=0;i<n;i++){
+      const a = rand(0,Math.PI*2), r = rand(1.15,1.85);
+      arr[i*3]   = Math.cos(a)*r*1.15;
+      arr[i*3+1] = Math.sin(a)*r*.8;
+      arr[i*3+2] = rand(-.6,.6);
+    }
+    const gCh = new T.BufferGeometry();
+    gCh.setAttribute('position', new T.BufferAttribute(arr,3));
+    const chispas18 = new T.Points(gCh, new T.PointsMaterial({
+      size:.1, map:TEX.punto, color:0xffe9bd, transparent:true, opacity:.85,
+      depthWrite:false, blending:T.AdditiveBlending, sizeAttenuation:true
+    }));
+    grupo18.add(chispas18);
+    grupo18.userData.chispas = chispas18;
+
+    grupo18.scale.setScalar(.94);   // deja aire para que el aro no toque los bordes
+    sc18.add(grupo18);
+  }
+
+  /* ─────────────────────────────
+     GALERÍA 3D (carrusel)
+  ───────────────────────────── */
+  const elGal = $('#anchor-galeria');
+  const scGal = new T.Scene();
+  const camGal = new T.PerspectiveCamera(42, 1, .1, 80);
+  lucesEstandar(scGal, .8);
+  scGal.add(new T.AmbientLight(0xffffff, .9));
+
+  const FOTOS = CFG.fotos || [];
+  const NF = Math.max(FOTOS.length, 1);
+  const PASO = (Math.PI*2)/NF;
+  // Caja donde tiene que entrar cada foto. Cada una toma su propia proporción
+  // adentro de esta caja, así no se estira ni se recorta: una foto parada sale
+  // angosta y alta, una acostada sale ancha y baja.
+  const CAJA_W = 3.0, CAJA_H = 2.5;
+  const MARCO = .07;               // grosor del marco dorado
+  const HUECO = .16;               // separación entre la foto y su reflejo
+  const PISO  = -CAJA_H/2;         // todas las fotos apoyan acá abajo
+  // radio justo para que las fotos queden lado a lado sin pisarse
+  const RAD = Math.max(2.4, (CAJA_W*1.08)/(2*Math.sin(Math.PI/NF)));
+
+  const galGrupo = new T.Group();
+  scGal.add(galGrupo);
+  const tarjetas = [];
+
+  // plano de 1x1 apenas curvado (queda más elegante que uno plano).
+  // Se escala después según la proporción de cada foto; la curva no se escala,
+  // así que todas se curvan igual.
+  function planoCurvo(curva){
+    const g = new T.PlaneGeometry(1,1,14,10);
+    const p = g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x = p.getX(i);
+      p.setZ(i, -(x*x)*curva);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  const geoTarjeta = planoCurvo(.4);
+
+  const cargador = new T.TextureLoader();
+  cargador.setCrossOrigin('anonymous');
+  let fallaronTexturas = 0;
+
+  FOTOS.forEach((src,i)=>{
+    const a = i*PASO;
+    const nodo = new T.Group();
+    nodo.position.set(Math.sin(a)*RAD, 0, Math.cos(a)*RAD);
+    nodo.rotation.y = a;
+
+    const marco = new T.Mesh(geoTarjeta, matOro(0xd9bd76, .3));
+    marco.position.z = -.035;
+    nodo.add(marco);
+
+    const mat = new T.MeshBasicMaterial({ color:0x101012, toneMapped:false });
+    const foto = new T.Mesh(geoTarjeta, mat);
+    foto.userData.src = src; foto.userData.idx = i;
+    nodo.add(foto);
+
+    // reflejo en el "piso"
+    const matRef = new T.MeshBasicMaterial({
+      color:0x101012, transparent:true, opacity:.26, toneMapped:false,
+      side:T.FrontSide, alphaMap:TEX.fade, depthWrite:false
+    });
+    const refl = new T.Mesh(geoTarjeta, matRef);
+    refl.renderOrder = -1;
+    nodo.add(refl);
+
+    // acomoda la tarjeta a la proporción real de la foto
+    function acomodar(proporcion){
+      let w = CAJA_H*proporcion, h = CAJA_H;
+      if (w > CAJA_W){ w = CAJA_W; h = CAJA_W/proporcion; }
+      const cy = PISO + h/2;
+      foto.scale.set(w, h, 1);            foto.position.y = cy;
+      marco.scale.set(w+MARCO*2, h+MARCO*2, 1); marco.position.y = cy;
+      // el reflejo va espejado por debajo del piso
+      refl.scale.set(w, -h, 1);           refl.position.y = PISO - HUECO - h/2;
+    }
+    acomodar(1);                          // provisorio hasta que cargue la foto
+
+    cargador.load(src,
+      tx => {
+        tx.colorSpace = T.SRGBColorSpace;
+        tx.anisotropy = Math.min(4, fgR.capabilities.getMaxAnisotropy());
+        mat.map = tx; mat.color.set(0xffffff); mat.needsUpdate = true;
+        matRef.map = tx; matRef.color.set(0xffffff); matRef.needsUpdate = true;
+        const im = tx.image;
+        if (im && im.width && im.height) acomodar(im.width/im.height);
+      },
+      undefined,
+      () => { fallaronTexturas++; }
+    );
+
+    galGrupo.add(nodo);
+    tarjetas.push(foto);
+  });
+
+  // la cámara se aleja lo necesario para que la foto del frente entre entera
+  function encuadrarGaleria(){
+    const r = elGal.getBoundingClientRect();
+    const a = (r.width > 2 && r.height > 2) ? r.width/r.height : 1;
+    const tan = Math.tan((camGal.fov*Math.PI/180)/2);
+    const dAlto  = (CAJA_H*1.45/2)/tan;
+    const dAncho = (CAJA_W*1.45/2)/(tan*a);
+    camGal.position.set(0, .12, RAD + clamp(Math.max(dAlto, dAncho), 3.2, 18));
+    camGal.lookAt(0, -.22, 0);
+  }
+  encuadrarGaleria();
+
+  // control del carrusel
+  const gal = { rot:0, destino:0, vel:0, arrastrando:false, x0:0, y0:0, rot0:0, movio:0, tUlt:performance.now(), indice:0 };
+
+  function galPointerDown(e){
+    gal.arrastrando = true; gal.movio = 0;
+    gal.x0 = e.clientX; gal.y0 = e.clientY; gal.rot0 = gal.rot; gal.vel = 0;
+    elGal.setPointerCapture && elGal.setPointerCapture(e.pointerId);
+  }
+  function galPointerMove(e){
+    if (!gal.arrastrando) return;
+    const dx = e.clientX - gal.x0;
+    gal.movio = Math.max(gal.movio, Math.abs(dx) + Math.abs(e.clientY - gal.y0));
+    const nueva = gal.rot0 - dx * .0062;
+    gal.vel = nueva - gal.rot;
+    gal.rot = nueva; gal.destino = nueva;
+  }
+  function galPointerUp(e){
+    if (!gal.arrastrando) return;
+    gal.arrastrando = false;
+    if (gal.movio < 9){                       // fue un toque, no un arrastre
+      const r = elGal.getBoundingClientRect();
+      const ndc = new T.Vector2(
+        ((e.clientX - r.left)/r.width)*2 - 1,
+        -((e.clientY - r.top)/r.height)*2 + 1
+      );
+      const rc = new T.Raycaster();
+      rc.setFromCamera(ndc, camGal);
+      const hit = rc.intersectObjects(tarjetas, false)[0];
+      if (hit) abrirFoto(hit.object.userData.src);
+      // si el dedo cayó al lado de la foto (en el marco o en el hueco),
+      // abre igual la que está al frente: en el celular hay que ser generoso
+      else if (tarjetas[gal.indice]) abrirFoto(tarjetas[gal.indice].userData.src);
+    } else {
+      // inercia + imán al centro de la foto más cercana
+      gal.destino = gal.rot + gal.vel * 9;
+      gal.destino = Math.round(gal.destino/PASO)*PASO;
+      gal.tUlt = performance.now();
+    }
+  }
+  elGal.addEventListener('pointerdown', galPointerDown);
+  elGal.addEventListener('pointermove', galPointerMove);
+  elGal.addEventListener('pointerup', galPointerUp);
+  elGal.addEventListener('pointercancel', ()=>{ gal.arrastrando=false; });
+  elGal.addEventListener('pointerleave', e=>{ if(gal.arrastrando) galPointerUp(e); });
+
+  const dots = $$('#galeria-dots i');
+  function actualizarDots(){
+    let i = ((-Math.round(gal.rot/PASO)) % NF + NF) % NF;
+    if (i !== gal.indice){ gal.indice = i; dots.forEach((d,k)=>d.classList.toggle('on', k===i)); }
+  }
+  if (dots[0]) dots[0].classList.add('on');
+
+  /* ─────────────────────────────
+     CAJA DE REGALO 3D (negra con moño dorado)
+  ───────────────────────────── */
+  const elReg = $('#anchor-regalo');
+  const scReg = new T.Scene();
+  const camReg = new T.PerspectiveCamera(40, 1, .1, 60);
+  camReg.position.set(0, 1.15, 4.7); camReg.lookAt(0,-.12,0);
+  lucesEstandar(scReg, 1);
+
+  const regalo = new T.Group();
+  const tapa = new T.Group();
+  {
+    const matCaja  = new T.MeshStandardMaterial({color:0x121215, metalness:.55, roughness:.3, envMap:ENV, envMapIntensity:1.15});
+    const matCinta = matOro(0xe6c982, .24);
+    const S = 1.5, Hh = 1.05;
+
+    // la cara de arriba es más oscura: al volar la tapa se ve que quedó abierta
+    const matDentro = new T.MeshStandardMaterial({color:0x050506, metalness:.05, roughness:.95});
+    const cuerpo = new T.Mesh(new T.BoxGeometry(S, Hh, S),
+      [matCaja, matCaja, matDentro, matCaja, matCaja, matCaja]);
+    cuerpo.position.y = -.1; regalo.add(cuerpo);
+    // cintas del cuerpo (quedan justo por debajo del borde)
+    const c1 = new T.Mesh(new T.BoxGeometry(S*1.02, Hh*.95, .22), matCinta); c1.position.y=-.11; regalo.add(c1);
+    const c2 = new T.Mesh(new T.BoxGeometry(.22, Hh*.95, S*1.02), matCinta); c2.position.y=-.11; regalo.add(c2);
+
+    // tapa (apenas más ancha que la caja, como una tapa de verdad)
+    const t = new T.Mesh(new T.BoxGeometry(S*1.07, .3, S*1.07), matCaja);
+    tapa.add(t);
+    const tc1 = new T.Mesh(new T.BoxGeometry(S*1.09, .31, .24), matCinta); tapa.add(tc1);
+    const tc2 = new T.Mesh(new T.BoxGeometry(.24, .31, S*1.09), matCinta); tapa.add(tc2);
+    // moño
+    const lazoA = new T.Mesh(new T.TorusGeometry(.3,.08,10,26), matCinta);
+    lazoA.position.set(-.26,.3,0); lazoA.rotation.set(Math.PI/2,0,.5); lazoA.scale.set(1,.62,1); tapa.add(lazoA);
+    const lazoB = lazoA.clone(); lazoB.position.x = .26; lazoB.rotation.z = -.5; tapa.add(lazoB);
+    const nudo = new T.Mesh(new T.SphereGeometry(.13,16,12), matCinta);
+    nudo.position.y = .3; tapa.add(nudo);
+
+    tapa.position.y = .58;
+    regalo.add(tapa);
+
+    // brillito de fondo
+    const halo = new T.Sprite(new T.SpriteMaterial({map:TEX.punto,color:0xffd9a0,transparent:true,opacity:.26,depthWrite:false,blending:T.AdditiveBlending}));
+    halo.scale.setScalar(2.9); halo.position.z=-1.8; regalo.add(halo);
+  }
+  scReg.add(regalo);
+
+  const reg = { abierto:false, t:0, tembleque:0, proxTemblor:2.2 };
+  elReg.addEventListener('click', ()=>{
+    if (reg.abierto) return;
+    reg.abierto = true; reg.t = 0;
+    $('#regalo-hint').style.opacity = '0';
+    $('#cvu-reveal').classList.add('open');
+    const r = elReg.getBoundingClientRect();
+    confeti(r.left + r.width/2, r.top + r.height*.42, 130);
+    setTimeout(()=>{ $('#cvu-reveal').scrollIntoView({behavior:'smooth',block:'center'}); }, 550);
+  });
+
+  /* ─────────────────────────────
+     CONFETI (pantalla completa)
+  ───────────────────────────── */
+  const scConf = new T.Scene();
+  const MUNDO_H = 10;
+  const camConf = new T.OrthographicCamera(-5,5,5,-5,-50,50);
+  function ajustarConf(){
+    const a = innerWidth/innerHeight;
+    camConf.left=-MUNDO_H*a/2; camConf.right=MUNDO_H*a/2;
+    camConf.top=MUNDO_H/2; camConf.bottom=-MUNDO_H/2;
+    camConf.updateProjectionMatrix();
+  }
+  ajustarConf();
+  const pantallaAMundo = (px,py)=>({
+    x:(px/innerWidth - .5)*MUNDO_H*(innerWidth/innerHeight),
+    y:(.5 - py/innerHeight)*MUNDO_H
+  });
+
+  const N_CONF = [90, 160, 240][Q];
+  const confMesh = new T.InstancedMesh(
+    new T.PlaneGeometry(.13,.2),
+    new T.MeshBasicMaterial({side:T.DoubleSide, transparent:true, toneMapped:false}),
+    N_CONF
+  );
+  confMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  confMesh.frustumCulled = false;
+  scConf.add(confMesh);
+  const confDat = [];
+  const PALETA = [0xf3e0a6,0xc8a44a,0xfff6e2,0x8a6b23,0xffe9bd,0xd9bd76];
+  for(let i=0;i<N_CONF;i++){
+    confDat.push({vida:0, x:0,y:0, vx:0,vy:0, rx:0,ry:0,rz:0, wx:0,wy:0,wz:0, esc:1});
+    confMesh.setColorAt(i, new T.Color(PALETA[i%PALETA.length]));
+    _m.makeScale(0,0,0); confMesh.setMatrixAt(i,_m);
+  }
+  if (confMesh.instanceColor) confMesh.instanceColor.needsUpdate = true;
+  confMesh.instanceMatrix.needsUpdate = true;
+  let confActivo = 0, confCursor = 0;
+
+  function confeti(px, py, cuantos){
+    const o = pantallaAMundo(px, py);
+    const n = Math.min(cuantos || 100, N_CONF);
+    for(let k=0;k<n;k++){
+      const p = confDat[confCursor];
+      confMesh.setColorAt(confCursor, new T.Color(PALETA[(Math.random()*PALETA.length)|0]));
+      confCursor = (confCursor+1) % N_CONF;
+      const ang = rand(-Math.PI*.92, -Math.PI*.08);
+      const vel = rand(3.4, 8.6);
+      p.x = o.x + rand(-.3,.3); p.y = o.y + rand(-.3,.3);
+      p.vx = Math.cos(ang)*vel; p.vy = -Math.sin(ang)*vel;
+      p.rx=rand(0,6.3); p.ry=rand(0,6.3); p.rz=rand(0,6.3);
+      p.wx=rand(-9,9); p.wy=rand(-9,9); p.wz=rand(-6,6);
+      p.esc = rand(.7,1.5);
+      p.vida = rand(2.4,4.2);
+    }
+    confActivo = 1;
+    if (confMesh.instanceColor) confMesh.instanceColor.needsUpdate = true;
+  }
+
+  function actualizarConfeti(dt){
+    let vivos = 0;
+    for(let i=0;i<N_CONF;i++){
+      const p = confDat[i];
+      if (p.vida <= 0) continue;
+      vivos++;
+      p.vida -= dt;
+      p.vy -= 9.2*dt;
+      p.vx *= (1 - 1.1*dt); p.vy *= (1 - .5*dt);
+      p.vx += Math.sin(p.y*1.6 + i)*1.4*dt;   // aleteo
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      p.rx += p.wx*dt; p.ry += p.wy*dt; p.rz += p.wz*dt;
+      const f = clamp(p.vida/0.8, 0, 1) * p.esc;
+      _e.set(p.rx,p.ry,p.rz); _q.setFromEuler(_e);
+      _v.set(p.x,p.y,0); _s.set(f,f,f);
+      _m.compose(_v,_q,_s);
+      confMesh.setMatrixAt(i,_m);
+      if (p.vida <= 0){ _m.makeScale(0,0,0); confMesh.setMatrixAt(i,_m); }
+    }
+    if (vivos){ confMesh.instanceMatrix.needsUpdate = true; confActivo = 1; }
+    else if (confActivo){ confMesh.instanceMatrix.needsUpdate = true; confActivo = 0; }
+  }
+
+  /* ─────────────────────────────
+     INTRO — EL SOBRE NEGRO
+  ───────────────────────────── */
+  const scIntro = new T.Scene();
+  const camIntro = new T.PerspectiveCamera(42, innerWidth/innerHeight, .1, 60);
+  lucesEstandar(scIntro, 1.05);
+
+  // el sobre tiene que entrar entero en cualquier pantalla
+  const SOBRE_W = 3.3, SOBRE_H = 2.15;
+  let introZ = 6.2, introY = .1;
+  function encuadrarIntro(){
+    const a = innerWidth/innerHeight;
+    const tan = Math.tan((camIntro.fov*Math.PI/180)/2);
+    // 2.45 de alto deja lugar abajo para el título y el botón
+    const zAlto  = (SOBRE_H*2.45/2)/tan;
+    const zAncho = (SOBRE_W*1.24/2)/(tan*a);
+    introZ = clamp(Math.max(zAlto, zAncho), 4.4, 14);
+    const altoVisible = 2*introZ*tan;
+    introY = altoVisible * (a < .8 ? .05 : .10);   // sube un poco para no tapar el texto
+    camIntro.position.set(0, 0, introZ);
+    camIntro.lookAt(0,0,0);
+  }
+  encuadrarIntro();
+
+  const sobre = new T.Group();
+  const solapa = new T.Group();
+  const sello  = new T.Group();
+  const tarjeta = new T.Group();
+  let tarjetaTex = null, dibujarTarjeta = null;
+  let texIni = null, dibujarInicial = null;
+
+  // ShapeGeometry usa las coordenadas del dibujo como UV; hay que llevarlas a 0-1
+  // o la textura del papel se estira y deja manchas.
+  function uvNormalizadas(g){
+    const uv = g.attributes.uv;
+    let minX=Infinity, maxX=-Infinity, minY=Infinity, maxY=-Infinity;
+    for(let i=0;i<uv.count;i++){
+      const x=uv.getX(i), y=uv.getY(i);
+      if(x<minX)minX=x; if(x>maxX)maxX=x;
+      if(y<minY)minY=y; if(y>maxY)maxY=y;
+    }
+    const w = (maxX-minX)||1, h = (maxY-minY)||1;
+    for(let i=0;i<uv.count;i++){
+      uv.setXY(i, (uv.getX(i)-minX)/w, (uv.getY(i)-minY)/h);
+    }
+    uv.needsUpdate = true;
+    return g;
+  }
+
+  {
+    const W = SOBRE_W, H = SOBRE_H;
+    const matPapel = new T.MeshStandardMaterial({
+      color:0xffffff, map:TEX.papel, metalness:.12, roughness:.72,
+      envMap:ENV, envMapIntensity:.5, side:T.DoubleSide
+    });
+    const matPapel2 = matPapel.clone(); matPapel2.color.set(0xbfbfc6);  // frente en V
+    const matPapel3 = matPapel.clone(); matPapel3.color.set(0xd6d6dd);  // solapa
+    const matOroFino = new T.MeshBasicMaterial({map:TEX.oro, toneMapped:false});
+
+    // sombra en el piso imaginario
+    const sombra = new T.Sprite(new T.SpriteMaterial({map:TEX.sombra, transparent:true, opacity:.6, depthWrite:false}));
+    sombra.scale.set(W*1.5, H*1.2, 1); sombra.position.set(.15,-.22,-.35);
+    sobre.add(sombra);
+
+    // filete dorado del borde
+    const borde = new T.Mesh(new T.PlaneGeometry(W*1.03, H*1.045), matOroFino);
+    borde.position.z = -.02; sobre.add(borde);
+
+    // parte de atrás
+    const atras = new T.Mesh(new T.PlaneGeometry(W,H), matPapel);
+    sobre.add(atras);
+
+    // frente en V
+    const forma = new T.Shape();
+    forma.moveTo(-W/2, -H/2); forma.lineTo(W/2, -H/2);
+    forma.lineTo(W/2, H/2*.34); forma.lineTo(0, -H/2*.18); forma.lineTo(-W/2, H/2*.34);
+    forma.closePath();
+    const frente = new T.Mesh(uvNormalizadas(new T.ShapeGeometry(forma)), matPapel2);
+    frente.position.z = .04; sobre.add(frente);
+    // hilo dorado siguiendo la V del frente
+    const hilo = new T.Line(
+      new T.BufferGeometry().setFromPoints([
+        new T.Vector3(-W/2, H/2*.34, .05), new T.Vector3(0, -H/2*.18, .05), new T.Vector3(W/2, H/2*.34, .05)
+      ]),
+      new T.LineBasicMaterial({color:0xc8a44a, transparent:true, opacity:.8})
+    );
+    sobre.add(hilo);
+
+    // solapa (se abre)
+    const fSol = new T.Shape();
+    fSol.moveTo(-W/2, 0); fSol.lineTo(W/2, 0); fSol.lineTo(0, -H*.62); fSol.closePath();
+    const solapaMesh = new T.Mesh(uvNormalizadas(new T.ShapeGeometry(fSol)), matPapel3);
+    solapa.add(solapaMesh);
+    // filete dorado del borde de la solapa
+    const solapaBorde = new T.Line(
+      new T.BufferGeometry().setFromPoints([
+        new T.Vector3(-W/2, 0, .004), new T.Vector3(0, -H*.62, .004), new T.Vector3(W/2, 0, .004)
+      ]),
+      new T.LineBasicMaterial({color:0xf3e0a6, transparent:true, opacity:.9})
+    );
+    solapa.add(solapaBorde);
+    solapa.position.set(0, H/2, .07);
+    sobre.add(solapa);
+
+    // sello de lacre dorado con la inicial
+    const disco = new T.Mesh(new T.CylinderGeometry(.3,.3,.075,32), new T.MeshStandardMaterial({
+      color:0xc8a44a, metalness:.9, roughness:.34, envMap:ENV, envMapIntensity:1.4
+    }));
+    disco.rotation.x = Math.PI/2; sello.add(disco);
+    const anillo = new T.Mesh(new T.TorusGeometry(.2,.026,8,28), new T.MeshStandardMaterial({
+      color:0x0e0e10, metalness:.4, roughness:.5
+    }));
+    anillo.position.z = .045; sello.add(anillo);
+    // inicial dibujada en un plano
+    const cIni = document.createElement('canvas'); cIni.width=cIni.height=128;
+    dibujarInicial = ()=>{
+      const xIni = cIni.getContext('2d');
+      xIni.clearRect(0,0,128,128);
+      xIni.fillStyle='#141210';
+      xIni.font='700 76px Cinzel, Georgia, serif';
+      xIni.textAlign='center'; xIni.textBaseline='middle';
+      xIni.fillText((CFG.inicial||CFG.nombre||'B').charAt(0).toUpperCase(), 64, 68);
+    };
+    dibujarInicial();
+    texIni = new T.CanvasTexture(cIni); texIni.colorSpace = T.SRGBColorSpace;
+    const inicial = new T.Mesh(new T.PlaneGeometry(.3,.3), new T.MeshBasicMaterial({map:texIni, transparent:true, toneMapped:false}));
+    inicial.position.z = .052; sello.add(inicial);
+    sello.position.set(0, -H*.09, .1);
+    sobre.add(sello);
+
+    // tarjeta que sale del sobre (negra con letras doradas)
+    const cT = document.createElement('canvas'); cT.width=760; cT.height=470;
+    dibujarTarjeta = ()=>{
+      const xT = cT.getContext('2d');
+      const gT = xT.createLinearGradient(0,0,380,470);
+      gT.addColorStop(0,'#191a1e'); gT.addColorStop(.55,'#101013'); gT.addColorStop(1,'#050506');
+      xT.fillStyle=gT; xT.fillRect(0,0,760,470);
+      xT.strokeStyle='#c8a44a'; xT.lineWidth=2.5; xT.strokeRect(20,20,720,430);
+      xT.strokeStyle='rgba(200,164,74,.4)'; xT.lineWidth=1; xT.strokeRect(31,31,698,408);
+      xT.textAlign='center';
+      xT.fillStyle='#c8a44a';
+      xT.font='600 17px Montserrat, sans-serif';
+      xT.fillText('T E N G O   E L   A G R A D O   D E   I N V I T A R T E', 380, 122);
+      xT.fillStyle='#ffffff';
+      xT.font='400 82px Cinzel, Georgia, serif';
+      xT.fillText(CFG.nombre || 'Bautista', 380, 238);
+      xT.strokeStyle='rgba(200,164,74,.7)'; xT.lineWidth=1;
+      xT.beginPath(); xT.moveTo(250,272); xT.lineTo(510,272); xT.stroke();
+      xT.fillStyle='#f3e0a6';
+      xT.font='400 34px Cinzel, Georgia, serif';
+      xT.fillText('MIS 18 AÑOS', 380, 318);
+      xT.fillStyle='rgba(255,255,255,.62)';
+      xT.font='500 17px Montserrat, sans-serif';
+      xT.fillText((CFG.fechaTexto||'').toUpperCase(), 380, 376);
+    };
+    dibujarTarjeta();
+    tarjetaTex = new T.CanvasTexture(cT); tarjetaTex.colorSpace = T.SRGBColorSpace;
+
+    const tMesh = new T.Mesh(new T.PlaneGeometry(2.95, 1.82), new T.MeshStandardMaterial({
+      map:tarjetaTex, metalness:.12, roughness:.55, envMap:ENV, envMapIntensity:.6
+    }));
+    tarjeta.add(tMesh);
+    const tBorde = new T.Mesh(new T.PlaneGeometry(3.02, 1.89), matOroFino);
+    tBorde.position.z = -.012; tarjeta.add(tBorde);
+    tarjeta.position.set(0, 0, -.02);
+    tarjeta.visible = false;
+    sobre.add(tarjeta);
+
+    // resplandor
+    const halo = new T.Sprite(new T.SpriteMaterial({map:TEX.punto,color:0xffd9a0,transparent:true,opacity:.4,depthWrite:false,blending:T.AdditiveBlending}));
+    halo.scale.setScalar(5.2); halo.position.z = -2.4; sobre.add(halo);
+  }
+  scIntro.add(sobre);
+
+  // Las fuentes de Google tardan un poquito en llegar. Cuando terminan de
+  // cargar se vuelven a dibujar la tarjeta y la inicial del sello, así salen
+  // con la tipografía buena y no con la de respaldo.
+  if (document.fonts && document.fonts.ready){
+    document.fonts.ready.then(()=>{
+      if (dibujarTarjeta && tarjetaTex){ dibujarTarjeta(); tarjetaTex.needsUpdate = true; }
+      if (dibujarInicial && texIni){ dibujarInicial(); texIni.needsUpdate = true; }
+    }).catch(()=>{});
+  }
+
+  // brillos alrededor del sobre
+  const chispas = new T.Points(
+    (()=>{ const n=[120,220,340][Q], a=new Float32Array(n*3);
+      for(let i=0;i<n;i++){ a[i*3]=rand(-7,7); a[i*3+1]=rand(-5,5); a[i*3+2]=rand(-6,2.5); }
+      const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(a,3)); return g; })(),
+    new T.PointsMaterial({size:.1, map:TEX.punto, color:0xffdba4, transparent:true, opacity:.9,
+      depthWrite:false, blending:T.AdditiveBlending, sizeAttenuation:true})
+  );
+  scIntro.add(chispas);
+
+  /* ── Estado de la intro ── */
+  const intro = { activa:true, abriendo:false, t:0, t0:0, terminada:false };
+
+  function abrirSobre(){
+    if (intro.abriendo) return;
+    intro.abriendo = true; intro.t = 0; intro.t0 = performance.now();
+    $('#intro-ui').classList.add('off');
+    $('#btn-skip').classList.add('off');
+    playMusica();
+    pedirGiroscopio();
+  }
+  function cerrarIntro(){
+    if (intro.terminada) return;
+    intro.terminada = true; intro.activa = false;
+    fgCv.style.zIndex = '3';
+    $('#intro').classList.add('off');
+    document.body.classList.remove('intro-lock');
+    $('#btn-musica').classList.add('on');
+    encuadrarGaleria();
+    setTimeout(()=>{ $('#intro').style.display='none'; }, 900);
+    // liberar la memoria del sobre (sin tocar las texturas que comparte con el resto)
+    setTimeout(()=>{
+      const compartidas = new Set(Object.values(TEX));
+      scIntro.traverse(o=>{
+        if (o.geometry) o.geometry.dispose();
+        if (!o.material) return;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach(m=>{
+          if (m.map && !compartidas.has(m.map)) m.map.dispose();
+          m.dispose();
+        });
+      });
+      scIntro.clear();
+    }, 1200);
+  }
+  document.body.classList.add('intro-lock');
+  fgCv.style.zIndex = '9500';
+  $('#btn-abrir').addEventListener('click', abrirSobre);
+  $('#btn-skip').addEventListener('click', ()=>{
+    $('#intro-ui').classList.add('off'); $('#btn-skip').classList.add('off');
+    playMusica(); pedirGiroscopio(); cerrarIntro();
+  });
+
+  function destello(fuerza){
+    const f = $('#flash');
+    f.style.transition = 'none'; f.style.opacity = String(fuerza);
+    requestAnimationFrame(()=>{ f.style.transition='opacity .75s ease'; f.style.opacity='0'; });
+  }
+
+  /* ─────────────────────────────
+     Movimiento del mouse / giroscopio
+  ───────────────────────────── */
+  const puntero = { x:0, y:0, sx:0, sy:0 };
+  addEventListener('pointermove', e=>{
+    puntero.x = (e.clientX/innerWidth)*2 - 1;
+    puntero.y = (e.clientY/innerHeight)*2 - 1;
+  }, {passive:true});
+
+  let giroListo = false;
+  function pedirGiroscopio(){
+    if (giroListo) return;
+    const activar = ()=>{
+      giroListo = true;
+      addEventListener('deviceorientation', e=>{
+        if (e.gamma == null) return;
+        puntero.x = clamp(e.gamma/32, -1, 1);
+        puntero.y = clamp((e.beta - 45)/40, -1, 1);
+      }, {passive:true});
+    };
+    const D = window.DeviceOrientationEvent;
+    if (D && typeof D.requestPermission === 'function'){
+      D.requestPermission().then(r=>{ if(r==='granted') activar(); }).catch(()=>{});
+    } else if (D) activar();
+  }
+
+  // inclinación de la foto de portada
+  const fotoTilt = $('#foto-tilt');
+
+  /* ─────────────────────────────
+     Confeti al confirmar
+  ───────────────────────────── */
+  $('#btn-confirmar').addEventListener('click', e=>{
+    const r = e.currentTarget.getBoundingClientRect();
+    confeti(r.left + r.width/2, r.top + r.height/2, 170);
+  });
+
+  /* ─────────────────────────────
+     Medidas y bucle principal
+  ───────────────────────────── */
+  let W = innerWidth, H = innerHeight;
+  function redimensionar(){
+    W = innerWidth; H = innerHeight;
+    bgR.setSize(W,H,true); fgR.setSize(W,H,true);
+    bgCam.aspect = W/H; bgCam.updateProjectionMatrix();
+    camIntro.aspect = W/H; camIntro.updateProjectionMatrix();
+    if (intro.activa && !intro.abriendo) encuadrarIntro();
+    encuadrarGaleria();
+    ajustarConf();
+  }
+  addEventListener('resize', redimensionar);
+  addEventListener('orientationchange', ()=>setTimeout(redimensionar,250));
+
+  // dibuja una escena dentro del rectángulo de un elemento del HTML
+  function dibujarEn(el, scene, cam){
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    if (r.bottom < -60 || r.top > H + 60) return false;
+    const x = r.left, y = H - r.bottom, w = r.width, h = r.height;
+    fgR.setViewport(x, y, w, h);
+    fgR.setScissor(x, y, w, h);
+    fgR.setScissorTest(true);
+    if (Math.abs(cam.aspect - w/h) > .001){ cam.aspect = w/h; cam.updateProjectionMatrix(); }
+    fgR.clearDepth();
+    fgR.render(scene, cam);
+    return true;
+  }
+
+  let ultimo = performance.now();
+  let scrollNorm = 0;
+  let visible = true;
+  document.addEventListener('visibilitychange', ()=>{
+    visible = !document.hidden;
+    ultimo = performance.now();
+  });
+
+  function bucle(ahora){
+    requestAnimationFrame(bucle);
+    if (!visible) return;
+
+    let dt = (ahora - ultimo)/1000;
+    ultimo = ahora;
+    if (dt > .05) dt = .05;               // evita saltos al volver a la pestaña
+    const t = ahora/1000;
+
+    // suavizado del puntero
+    puntero.sx = lerp(puntero.sx, puntero.x, .06);
+    puntero.sy = lerp(puntero.sy, puntero.y, .06);
+
+    const doc = Math.max(1, document.body.scrollHeight - H);
+    scrollNorm = clamp(scrollY/doc, 0, 1);
+
+    /* ── FONDO ── */
+    bgCam.position.y = -scrollNorm * 22;
+    bgCam.position.x = lerp(bgCam.position.x, puntero.sx * 1.5, .08);
+    bgCam.rotation.y = -puntero.sx * .045;
+    bgCam.rotation.x =  puntero.sy * .03;
+
+    polvo.rotation.y = t * .012;
+    // titileo suave de todo el polvo
+    polvo.material.opacity = .66 + Math.sin(t*.9)*.1;
+
+    bokeh.forEach(s=>{
+      s.position.y += s.userData.vy * dt;
+      if (s.position.y > bgCam.position.y + 26) s.position.y = bgCam.position.y - 26;
+      s.material.opacity = .05 + Math.sin(t*.5 + s.userData.fase)*.035;
+    });
+
+    for(let i=0;i<N_LAM;i++){
+      const p = lamDat[i];
+      p.y -= p.vy * dt;
+      const lim = bgCam.position.y;
+      if (p.y < lim - 20){ p.y = lim + 20; p.x = rand(-16,16); }
+      p.rx += p.dx*dt; p.ry += p.dy*dt; p.rz += p.dz*dt;
+      const bx = p.x + Math.sin(t*p.bal + p.fase) * 1.15;
+      _e.set(p.rx,p.ry,p.rz); _q.setFromEuler(_e);
+      _v.set(bx, p.y, p.z); _s.set(p.s,p.s,p.s);
+      _m.compose(_v,_q,_s);
+      laminas.setMatrixAt(i,_m);
+    }
+    laminas.instanceMatrix.needsUpdate = true;
+
+    bgR.render(bgScene, bgCam);
+
+    /* ── DELANTE ── */
+    fgR.setScissorTest(false);
+    fgR.setViewport(0,0,W,H);
+    fgR.clear();
+
+    if (intro.activa){
+      // el sobre flota
+      const flot = Math.sin(t*1.15)*.09;
+      if (!intro.abriendo){
+        // siempre se balancea un poco, así se nota que es 3D aunque nadie toque
+        const vaivenY = Math.sin(t*.52)*.30;
+        const vaivenX = Math.cos(t*.41)*.11 - .05;
+        sobre.position.set(puntero.sx*.35, flot + introY, 0);
+        sobre.rotation.y = lerp(sobre.rotation.y, vaivenY + puntero.sx*.34, .07);
+        sobre.rotation.x = lerp(sobre.rotation.x, vaivenX + puntero.sy*.2, .07);
+        sobre.rotation.z = Math.sin(t*.8)*.025;
+        sello.scale.setScalar(1 + Math.sin(t*2.4)*.045);
+      } else {
+        // se mide con el reloj real, no sumando cuadros: así la apertura dura
+        // siempre lo mismo aunque el celular vaya lento
+        intro.t = (ahora - intro.t0)/1000;
+        const it = intro.t;
+
+        // 1) el sello se rompe
+        const s1 = seg(it, 0, .38);
+        if (s1 > 0){
+          const e = easeBack(s1);
+          sello.scale.setScalar(Math.max(0, (1 + e*.5) * (1 - s1*s1)));
+          sello.position.z = .1 + s1*.5;
+          sello.rotation.z = s1 * 2.2;
+        }
+        if (s1 >= 1) sello.visible = false;
+
+        // 2) se abre la solapa
+        const s2 = seg(it, .28, 1.12);
+        solapa.rotation.x = -easeIO(s2) * 2.62;
+
+        // 3) sale la tarjeta
+        const s3 = seg(it, .92, 1.95);
+        if (s3 > 0){
+          tarjeta.visible = true;
+          const e = easeOut(s3);
+          tarjeta.position.set(0, e*1.62, -.05 + e*e*.92);
+          tarjeta.rotation.x = -e*.1;
+          tarjeta.scale.setScalar(.86 + e*.14);
+        }
+
+        // 4) la cámara se acerca a la tarjeta
+        const s4 = seg(it, 1.55, 2.75);
+        if (s4 > 0){
+          const e = easeIO(s4);
+          camIntro.position.z = lerp(introZ, introZ*.42, e);
+          camIntro.position.y = lerp(0, (introY + 1.62)*.95, e);
+          camIntro.lookAt(0, lerp(0, introY + 1.62, e), lerp(0,.78,e));
+          // el sobre se desvanece
+          sobre.children.forEach(c=>{
+            if (c === tarjeta) return;
+            c.traverse && c.traverse(o=>{
+              if (o.material && o.material.opacity !== undefined){
+                o.material.transparent = true;
+                o.material.opacity = Math.max(0, 1 - e*1.25);
+              }
+            });
+          });
+        }
+
+        // 5) destello + confeti + se muestra la invitación
+        if (it >= 2.62 && !intro.terminada){
+          destello(.9);
+          confeti(innerWidth/2, innerHeight*.42, 200);
+          cerrarIntro();
+        }
+        sobre.rotation.y = lerp(sobre.rotation.y, 0, .12);
+        sobre.rotation.x = lerp(sobre.rotation.x, 0, .12);
+      }
+
+      chispas.rotation.y = t*.06;
+      chispas.rotation.z = Math.sin(t*.3)*.05;
+      chispas.material.opacity = .5 + Math.sin(t*1.6)*.25;
+
+      fgR.render(scIntro, camIntro);
+    }
+
+    if (!intro.activa){
+      /* EL 18 — gira de un lado al otro para que siempre se lea */
+      grupo18.rotation.y = Math.sin(t*.5)*.58 + puntero.sx*.28;
+      grupo18.rotation.x = lerp(grupo18.rotation.x, .05 + puntero.sy*.13, .05);
+      grupo18.rotation.z = Math.sin(t*.72)*.03;
+      grupo18.position.y = Math.sin(t*1.2)*.075;
+      if (grupo18.userData.anillo){
+        // apenas se mece, para que se note que tiene volumen
+        grupo18.userData.anillo.rotation.x = Math.sin(t*.34)*.12;
+        grupo18.userData.anillo.rotation.z += dt*.18;
+      }
+      if (grupo18.userData.chispas){
+        grupo18.userData.chispas.rotation.z = t*.09;
+        grupo18.userData.chispas.material.opacity = .6 + Math.sin(t*1.8)*.28;
+      }
+      dibujarEn(el18, sc18, cam18);
+
+      /* GALERÍA */
+      if (!gal.arrastrando){
+        if (Math.abs(gal.destino - gal.rot) > .0006){
+          gal.rot = lerp(gal.rot, gal.destino, 1 - Math.pow(.0018, dt));
+        } else {
+          gal.rot = gal.destino;
+          // sola pasa a la foto siguiente y se queda quieta un rato
+          if (ahora - gal.tUlt > 3600){ gal.destino -= PASO; gal.tUlt = ahora; }
+        }
+      }
+      galGrupo.rotation.y = gal.rot;
+      // las fotos de los costados se achican un poco
+      galGrupo.children.forEach((nodo,i)=>{
+        const a = i*PASO + gal.rot;
+        const frente = Math.cos(a);                  // 1 = al frente
+        const e = .82 + .18*Math.max(0,frente);
+        nodo.scale.setScalar(e);
+      });
+      actualizarDots();
+      camGal.position.y = lerp(camGal.position.y, .12 + puntero.sy*.5, .05);
+      camGal.lookAt(0,-.22,0);
+      dibujarEn(elGal, scGal, camGal);
+
+      /* REGALO */
+      if (reg.abierto){
+        reg.t += dt;
+        const e = easeOut(clamp(reg.t/1.05,0,1));
+        tapa.position.y = .58 + e*2.35;
+        tapa.rotation.z = e*1.5;
+        tapa.rotation.x = e*.85;
+        tapa.position.x = e*.85;
+        const op = clamp(1 - (reg.t-1.1)/.9, 0, 1);
+        tapa.traverse(o=>{ if(o.material){ o.material.transparent=true; o.material.opacity=op; } });
+        regalo.rotation.y += dt*.35;
+      } else {
+        reg.proxTemblor -= dt;
+        if (reg.proxTemblor <= 0){ reg.tembleque = .55; reg.proxTemblor = rand(3.5,6); }
+        let sac = 0;
+        if (reg.tembleque > 0){ reg.tembleque -= dt; sac = Math.sin(reg.tembleque*46)*reg.tembleque*.16; }
+        // queda siempre de tres cuartos, así se ve el volumen de la caja
+        regalo.rotation.y = .52 + Math.sin(t*.55)*.34 + sac;
+        regalo.rotation.z = sac*.5;
+        regalo.position.y = Math.sin(t*1.5)*.07 + Math.abs(sac)*.6;
+      }
+      regalo.rotation.x = lerp(regalo.rotation.x, puntero.sy*.12, .05);
+      dibujarEn(elReg, scReg, camReg);
+
+      /* inclinación de la foto de portada (CSS) */
+      if (fotoTilt && scrollY < H*1.1){
+        fotoTilt.style.setProperty('--tx', (puntero.sx*13).toFixed(2)+'deg');
+        fotoTilt.style.setProperty('--ty', (-puntero.sy*11).toFixed(2)+'deg');
+      }
+    }
+
+    /* CONFETI (siempre encima) */
+    actualizarConfeti(dt);
+    if (confActivo){
+      fgR.setScissorTest(false);
+      fgR.setViewport(0,0,W,H);
+      fgR.clearDepth();
+      fgR.render(scConf, camConf);
+    }
+  }
+  requestAnimationFrame(bucle);
+
+  // aviso si las fotos no se pudieron cargar en la galería 3D
+  setTimeout(()=>{
+    if (fallaronTexturas > 0 && location.protocol === 'file:'){
+      document.body.classList.add('no3d-galeria');
+      $('#aviso-local').style.display = 'block';
+    }
+  }, 2500);
+}
+
+})();
+</script>
+</body>
+</html>
